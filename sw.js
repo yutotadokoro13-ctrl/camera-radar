@@ -1,5 +1,5 @@
 // アプリ本体はキャッシュ優先、データは通信優先（圏外ならキャッシュ）、地図タイルは見た分だけ保存
-const V='radar-v3',SHELL=['./','index.html','vendor/leaflet.js','vendor/leaflet.css','vendor/markercluster.js','vendor/MarkerCluster.css','manifest.webmanifest','icon-192.png'];
+const V='radar-v4',SHELL=['./','index.html','vendor/leaflet.js','vendor/leaflet.css','vendor/markercluster.js','vendor/MarkerCluster.css','manifest.webmanifest','icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='tiles').map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
