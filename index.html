@@ -161,6 +161,9 @@ body.hastray{padding-bottom:90px}
 .rbtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .rbtns button{background:#2a2622;color:var(--bandink);border-color:#4a433d}
 .tray .hint{color:#9c948c;margin:8px 0 0}
+.rsum{width:100%;margin:0;font-size:13px;color:#d9d2ca}.rsum:empty{display:none}.rsum b{font-size:15px}
+.over{color:#ff7a6c;font-weight:700}.tt .tm{display:block;font-size:12px;color:#bdb5ac;font-weight:500}
+.popt input[type=time]{min-height:40px;font-size:15px;border-radius:8px;padding:0 8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 body.v-map .strip,body.v-map .sub{display:none}
 body.v-map header.band{padding-top:12px}body.v-map h1{font-size:22px;margin:0}
 body.v-map .tabs{margin-top:6px}
@@ -237,17 +240,20 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
   <section id="v-map" hidden>
     <details class="plan" id="planBox" open><summary>ルートを組む</summary>
-      <p class="hint">目的地を決めると、出発地との間（直線の両側）にある店を自動で選んで回る順に並べる。山越えなど道が大きく曲がる区間は幅を広げる。地図を長押しした場所や、ピンの「目的地にする」でも選べる。</p>
+      <p class="hint">出発と目的地を決めると、実際の道に沿って、使える時間内に回れる店を自動で選び、回る順に並べる。地図を長押しした場所や、ピンの「目的地にする」でも選べる。</p>
       <div class="pf2">
-        <label for="pFrom">出発</label><div class="pin"><input id="pFrom" type="search" placeholder="空欄なら現在地" autocomplete="off"><button type="button" data-find="from">探す</button></div>
+        <label for="pFrom">出発</label><div class="pin"><input id="pFrom" type="search" placeholder="駅・住所（空欄なら現在地）" autocomplete="off"><button type="button" data-here="1" aria-label="現在地から出発">📍</button><button type="button" data-find="from">探す</button></div>
         <ul class="cand" id="cFrom" hidden></ul>
         <label for="pTo">目的地</label><div class="pin"><input id="pTo" type="search" placeholder="駅・住所・店名（例: 長野駅）" autocomplete="off"><button type="button" data-find="to">探す</button></div>
         <ul class="cand" id="cTo" hidden></ul>
       </div>
       <div class="popt">
-        <label>寄り道の幅<select id="pW"><option value="2">2km</option><option value="5" selected>5km</option><option value="10">10km</option><option value="20">20km</option></select></label>
-        <label>立ち寄る店<select id="pN"><option>3</option><option selected>5</option><option>7</option><option>9</option></select></label>
-        <label>優先<select id="pP"><option value="cam">カメラ専門店</option><option value="indie">個人・専門店</option><option value="rec">リサイクル店</option><option value="near">道に近い店</option></select></label>
+        <label>出発時刻<input id="pDep" type="time"></label>
+        <label>使える時間<select id="pT"><option value="2">2時間</option><option value="3">3時間</option><option value="4">4時間</option><option value="5">5時間</option><option value="6" selected>6時間</option><option value="8">8時間</option><option value="10">10時間</option><option value="12">12時間</option></select></label>
+        <label>1店の滞在<select id="pD"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select></label>
+        <label>高速道路<select id="pHw"><option value="1">使う</option><option value="0">使わない</option></select></label>
+        <label>道からの寄り道<select id="pW"><option value="2">2kmまで</option><option value="5" selected>5kmまで</option><option value="10">10kmまで</option></select></label>
+        <label>優先する店<select id="pP"><option value="cam">カメラ専門店</option><option value="indie">カメラ店（個人・中小）</option><option value="rec">リサイクル店</option><option value="rindie">リサイクル店（個人・質屋）</option><option value="near">道に近い店</option></select></label>
       </div>
       <button type="button" class="gob" id="pGo">ルートを作る</button>
       <p class="pmsg" id="pMsg" role="status"></p>
@@ -286,10 +292,12 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="tt" id="rtt"><b id="rn">0</b>店</div>
   <button type="button" id="rShow">編集</button>
   <a class="go" id="rGo" target="_blank" rel="noopener">Googleマップで経路</a>
+  <p class="rsum" id="rsum"></p>
   <div class="redit" id="redit" hidden>
     <ol class="rlist" id="rlist"></ol>
     <div class="rbtns"><button type="button" id="rOpt">回る順を整える</button><button type="button" id="rClr">ルートを消す</button></div>
-    <p class="hint">店を足すときは、地図のピンか店舗リストの「＋ルートに追加」。Googleマップに送れる立ち寄り先は9店まで。</p>
+    <p class="hint">店を足すときは、地図のピンか店舗リストの「＋ルートに追加」。足したり並べ替えたりすると時間を計算し直す。Googleマップに送れる立ち寄り先は9店まで。</p>
+    <p class="hint" id="hwNote" hidden>高速なしで計算しています。Googleマップ側でも経路オプションの「高速道路を使わない」をオンにしてください。</p>
   </div>
 </div>
 
@@ -363,13 +371,14 @@ $('vbar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){v
 const PREF=[['北海道',13,0],['青森県',13,1],['秋田県',12,2],['岩手県',13,2],['山形県',12,3],['宮城県',13,3],['石川県',9,4],['富山県',10,4],['新潟県',11,4],['福島県',12,4],['福井県',8,5],['岐阜県',9,5],['長野県',10,5],['群馬県',11,5],['栃木県',12,5],['茨城県',13,5],['島根県',3,6],['鳥取県',4,6],['兵庫県',5,6],['京都府',6,6],['滋賀県',7,6],['三重県',8,6],['愛知県',9,6],['山梨県',10,6],['埼玉県',11,6],['東京都',12,6],['千葉県',13,6],['山口県',2,7],['広島県',3,7],['岡山県',4,7],['大阪府',5,7],['奈良県',6,7],['静岡県',10,7],['神奈川県',11,7],['佐賀県',0,8],['福岡県',1,8],['愛媛県',3,8],['香川県',4,8],['和歌山県',5,8],['長崎県',0,9],['熊本県',1,9],['大分県',2,9],['高知県',3,9],['徳島県',4,9],['鹿児島県',1,10],['宮崎県',2,10],['沖縄県',0,11]];
 const short=p=>p==='北海道'?'北海道':p.replace(/[都府県]$/,'');
 let sType=store('cr-st')||'buy',sCam=store('cr-sc')!=='0',sPref=null,sq='',sChain='',shown=60;
-const T={buy:'仕入れできる店',camera:'カメラ専門店',indie:'個人・専門店',recycle:'リサイクル店',kaitori:'買取専門'};
-const BIG=new Set(['カメラのキタムラ']);
+const T={buy:'仕入れできる店',camera:'カメラ専門店',indie:'カメラ店（個人・中小）',recycle:'リサイクル店',rindie:'リサイクル店（個人・質屋）',kaitori:'買取専門'};
+const BIG=new Set(['カメラのキタムラ']),RIND=new Set(['個人リサイクル店','質屋']);
 const isIndie=s=>s.type==='camera'&&!BIG.has(s.chain);
-function tOk(s,t=sType){return t==='all'||(t==='buy'?s.type!=='kaitori':t==='indie'?isIndie(s):s.type===t)}
+const isRIndie=s=>RIND.has(s.chain);
+function tOk(s,t=sType){return t==='all'||(t==='buy'?s.type!=='kaitori':t==='indie'?isIndie(s):t==='rindie'?isRIndie(s):s.type===t)}
 function sv(s){return tOk(s)&&(!sChain||s.chain===sChain)&&(!sCam||s.camera!=='no')&&(!sq||(s.chain+s.name+s.addr).toLowerCase().includes(sq))}
 function sbar(){const cs={};for(const s of S.stores)if(tOk(s)&&(!sCam||s.camera!=='no'))cs[s.chain]=(cs[s.chain]||0)+1;if(sChain&&!cs[sChain])sChain='';
- $('sbar').innerHTML=[['buy','仕入れできる店'],['camera','カメラ専門店'],['indie','個人・専門店'],['recycle','リサイクル店'],['kaitori','買取専門'],['all','すべて']].map(([k,l])=>`<button class="chip" type="button" data-t="${k}" aria-pressed="${k===sType}">${l}</button>`).join('')+
+ $('sbar').innerHTML=[['buy','仕入れできる店'],['camera','カメラ専門店'],['indie','カメラ店（個人・中小）'],['recycle','リサイクル店'],['rindie','リサイクル店（個人・質屋）'],['kaitori','買取専門'],['all','すべて']].map(([k,l])=>`<button class="chip" type="button" data-t="${k}" aria-pressed="${k===sType}">${l}</button>`).join('')+
  `<select id="sch" aria-label="チェーンで絞り込む"><option value="">チェーン: すべて</option>${Object.entries(cs).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<option value="${esc(c)}"${c===sChain?' selected':''}>${esc(c)}（${n}）</option>`).join('')}</select>`+
  `<label class="tog" for="scam"><input type="checkbox" id="scam" ${sCam?'checked':''}>カメラを扱わない業態を除く</label><input class="q" id="sq" type="search" placeholder="店名・市区町村" value="${esc(sq)}" aria-label="店舗を検索">`}
 const gmQ=s=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.lat!=null?`${s.lat},${s.lng}`:`${s.chain} ${s.name} ${s.addr}`);
@@ -428,44 +437,75 @@ function drawRoute(prev=[]){if(!LM||!S)return;
  EL.clearLayers();const A=startPt(),pts=[];if(A)pts.push([A.lat,A.lng]);
  for(const id of plan.ids){const s=byId(id);if(s&&s.lat!=null)pts.push([s.lat,s.lng])}
  if(plan.to)pts.push([plan.to.lat,plan.to.lng]);
- if(pts.length>1)L.polyline(pts,{color:'#1d63c8',weight:3,opacity:.75,dashArray:'6 6'}).addTo(EL);
+ if(SHAPE)L.polyline(SHAPE,{color:'#1d63c8',weight:5,opacity:.7}).addTo(EL);else if(pts.length>1)L.polyline(pts,{color:'#1d63c8',weight:3,opacity:.75,dashArray:'6 6'}).addTo(EL);
  if(plan.from)L.marker([plan.from.lat,plan.from.lng],{icon:epIcon('出','from'),zIndexOffset:900}).bindPopup(esc(plan.from.n)).addTo(EL);
  if(plan.to)L.marker([plan.to.lat,plan.to.lng],{icon:epIcon('着','to'),zIndexOffset:900}).bindPopup(esc(plan.to.n)).addTo(EL)}
 function fitRoute(){if(!LM)return;const A=startPt(),p=[];if(A)p.push([A.lat,A.lng]);if(plan.to)p.push([plan.to.lat,plan.to.lng]);for(const id of plan.ids){const s=byId(id);if(s&&s.lat!=null)p.push([s.lat,s.lng])}if(p.length>1)LM.fitBounds(L.latLngBounds(p),{padding:[30,30],maxZoom:14});else if(p.length)LM.setView(p[0],12)}
 function fitPref(){if(!LM)return;const p=S.stores.filter(s=>sv(s)&&s.pref===sPref&&s.lat!=null);if(p.length)LM.fitBounds(L.latLngBounds(p.map(s=>[s.lat,s.lng])),{padding:[20,20],maxZoom:13})}
 /* ---------- route ---------- */
-function setIds(ids){const prev=plan.ids;plan.ids=ids;psave();drawRoute(prev);tray();
- for(const b of document.querySelectorAll('#slist [data-r]')){const id=+b.dataset.r;b.setAttribute('aria-pressed',inR(id));b.textContent=inR(id)?'ルートから外す':'＋ルートに追加'}}
+let SHAPE=null,LEGS=null,rcTimer=null,rcSeq=0;
+const hm=m=>{m=Math.round(m);return m<60?m+'分':Math.floor(m/60)+'時間'+(m%60?m%60+'分':'')};
+const clk=d=>`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+function opt(){return{hw:$('pHw').value==='1',dwell:+$('pD').value,T:+$('pT').value*60,w:+$('pW').value,pr:$('pP').value}}
+function depTime(){const v=$('pDep').value,d=new Date();if(v){const[h,m]=v.split(':').map(Number);d.setHours(h,m,0,0)}return d}
+function dec6(s){let i=0,la=0,lo=0;const out=[];while(i<s.length){for(const k of [0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d}out.push([la/1e6,lo/1e6])}return out}
+async function vroute(pts,hw){const body={locations:pts.map(p=>({lat:+p.lat.toFixed(6),lon:+p.lng.toFixed(6),type:'break'})),costing:'auto',costing_options:{auto:{use_highways:hw?1:0,use_tolls:hw?1:0}},units:'km',directions_type:'none'};
+ const r=await fetch('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(body)));const d=await r.json();if(!d.trip)throw new Error(d.error||'route');
+ return{legs:d.trip.legs.map(l=>l.summary.time/60),shape:d.trip.legs.flatMap(l=>dec6(l.shape)),km:d.trip.summary.length}}
+function stopsPts(){const A=startPt(),st=plan.ids.map(byId).filter(s=>s&&s.lat!=null);const pts=[A,...st];if(plan.to)pts.push(plan.to);return{A,st,pts}}
+function setIds(ids,{recalc=true}={}){const prev=plan.ids;plan.ids=ids;psave();drawRoute(prev);tray();
+ for(const b of document.querySelectorAll('#slist [data-r]')){const id=+b.dataset.r;b.setAttribute('aria-pressed',inR(id));b.textContent=inR(id)?'ルートから外す':'＋ルートに追加'}
+ if(recalc)schedRecalc()}
+function schedRecalc(){clearTimeout(rcTimer);rcTimer=setTimeout(recalc,600)}
+async function recalc(){const {A,pts}=stopsPts();SHAPE=null;LEGS=null;
+ if(!A||pts.length<2){drawRoute();tray();return}const my=++rcSeq;$('rsum').textContent='時間を計算中…';
+ try{const r=await vroute(pts,opt().hw);if(my!==rcSeq)return;SHAPE=r.shape;LEGS=r.legs}catch(e){if(my!==rcSeq)return;LEGS=null}
+ drawRoute();tray()}
 function rtoggle(id){setIds(inR(id)?plan.ids.filter(x=>x!==id):[...plan.ids,id])}
 function gurl(){const pt=o=>`${o.lat},${o.lng}`,st=plan.ids.map(byId).filter(Boolean);let way=st.map(s=>s.lat!=null?pt(s):`${s.name} ${s.addr}`),dest;
  if(plan.to)dest=pt(plan.to);else dest=way.pop();way=way.slice(0,9);
  let u='https://www.google.com/maps/dir/?api=1&travelmode=driving';if(plan.from)u+='&origin='+encodeURIComponent(pt(plan.from));
  u+='&destination='+encodeURIComponent(dest);if(way.length)u+='&waypoints='+encodeURIComponent(way.join('|'));return u}
+function summary(){const o=opt(),n=plan.ids.length;if(!LEGS)return null;const drive=LEGS.reduce((a,b)=>a+b,0),stay=(plan.to?n:Math.max(0,n-1))*o.dwell+(plan.to?0:0),tot=drive+n*o.dwell;
+ const end=new Date(depTime().getTime()+tot*6e4);return{drive,tot,end,left:o.T-tot,n}}
 function tray(){if(!S)return;plan.ids=plan.ids.filter(id=>S.stores[id]);const n=plan.ids.length,on=!!(n||plan.to);
- $('tray').hidden=!on;document.body.classList.toggle('hastray',on);if(!on){$('redit').hidden=true;return}
- $('rtt').innerHTML=`<b>${n}</b>店`+(plan.to?` → ${esc(plan.to.n)}`:'');
+ $('tray').hidden=!on;document.body.classList.toggle('hastray',on);if(!on){$('redit').hidden=true;$('rsum').textContent='';return}
+ const sm=summary(),o=opt();
+ $('rtt').innerHTML=`<b>${n}</b>店`+(plan.to?` → ${esc(plan.to.n)}`:'')+(sm?`<small class="tm${sm.left<0?' over':''}">合計${hm(sm.tot)}・${clk(sm.end)}着</small>`:'');
+ $('rsum').innerHTML=sm?`運転 ${hm(sm.drive)} ＋ 店 ${n}×${o.dwell}分 ＝ <b>${hm(sm.tot)}</b>（使える時間 ${hm(o.T)}・${sm.left>=0?'残り '+hm(sm.left):'<span class="over">'+hm(-sm.left)+'オーバー</span>'}）／${clk(depTime())}発 → ${clk(sm.end)}着${o.hw?'':'・高速なし'}`:(startPt()?'':'出発を決めると時間を計算します。');
  $('rGo').href=gurl();const lim=plan.to?9:10;$('rGo').textContent=n>lim?`Googleマップで経路（先頭${lim}店）`:'Googleマップで経路';
- const A=plan.from?plan.from.n:'現在地';
- $('rlist').innerHTML=`<li class="ep2"><b>出</b><span>${esc(A)}</span></li>`+plan.ids.map((id,i)=>{const s=byId(id);return `<li><b>${i+1}</b><span>${esc(s.name)}<small>${esc(s.chain)}・${esc(s.city||s.pref)}</small></span><button type="button" data-mv="${i}:-1" aria-label="上へ" ${i?'':'disabled'}>↑</button><button type="button" data-mv="${i}:1" aria-label="下へ" ${i<n-1?'':'disabled'}>↓</button><button type="button" data-r="${id}" aria-label="外す">✕</button></li>`}).join('')+
- (plan.to?`<li class="ep2"><b>着</b><span>${esc(plan.to.n)}</span></li>`:'')}
-function proj(A,B,P){const k=Math.cos((A.lat+B.lat)/2*Math.PI/180)*111.32,y=110.57,bx=(B.lng-A.lng)*k,by=(B.lat-A.lat)*y,px=(P.lng-A.lng)*k,py=(P.lat-A.lat)*y,L2=bx*bx+by*by||1e-9,t=(px*bx+py*by)/L2,tc=Math.max(0,Math.min(1,t));return{t,d:Math.hypot(px-tc*bx,py-tc*by),len:Math.sqrt(L2)}}
-function ropt(){const st=plan.ids.map(byId).filter(Boolean);if(st.length<2)return;const A=startPt();
- if(A&&plan.to){setIds(st.map(s=>({s,t:s.lat!=null?proj(A,plan.to,s).t:2})).sort((a,b)=>a.t-b.t).map(x=>x.s.id));return}
- let cur=A||st[0];const rest=A?[...st]:st.slice(1),out=A?[]:[st[0]];
- while(rest.length){let bi=0,bd=1e9;rest.forEach((s,i)=>{const d=s.lat!=null?km(cur,s):5e8;if(d<bd){bd=d;bi=i}});if(rest[bi].lat!=null)cur=rest[bi];out.push(rest.splice(bi,1)[0])}
- setIds(out.map(s=>s.id))}
+ let t=depTime().getTime();const eta=[];if(LEGS)plan.ids.forEach((id,i)=>{t+=(LEGS[i]||0)*6e4;eta.push(new Date(t));t+=o.dwell*6e4});
+ $('rlist').innerHTML=`<li class="ep2"><b>出</b><span>${esc(plan.from?plan.from.n:'現在地')}${LEGS?`<small>${clk(depTime())} 出発</small>`:''}</span></li>`+plan.ids.map((id,i)=>{const s=byId(id);return `<li><b>${i+1}</b><span>${esc(s.name)}<small>${eta[i]?`${clk(eta[i])}着（運転${hm(LEGS[i])}）・`:''}${esc(s.chain)}・${esc(s.city||s.pref)}</small></span><button type="button" data-mv="${i}:-1" aria-label="上へ" ${i?'':'disabled'}>↑</button><button type="button" data-mv="${i}:1" aria-label="下へ" ${i<n-1?'':'disabled'}>↓</button><button type="button" data-r="${id}" aria-label="外す">✕</button></li>`}).join('')+
+ (plan.to?`<li class="ep2"><b>着</b><span>${esc(plan.to.n)}${sm?`<small>${clk(sm.end)} 到着（運転${hm(LEGS[LEGS.length-1])}）</small>`:''}</span></li>`:'');
+ $('hwNote').hidden=o.hw}
+/* 道（折れ線）からの距離と、道の上での位置(km) */
+function alongPoly(poly,P){let best=1e9,pos=0,acc=0;const k=Math.cos(P.lat*Math.PI/180)*111.32,y=110.57;
+ for(let i=1;i<poly.length;i++){const a=poly[i-1],b=poly[i],ax=(a[1]-P.lng)*k,ay=(a[0]-P.lat)*y,bx=(b[1]-P.lng)*k,by=(b[0]-P.lat)*y,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy,seg=Math.sqrt(L2);
+  let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+t*dx,ay+t*dy);if(d<best){best=d;pos=acc+t*seg}acc+=seg}
+ return{d:best,pos,len:acc}}
+function thin(poly,km=.4){const out=[poly[0]];for(const p of poly){const q=out[out.length-1];if(Math.abs(p[0]-q[0])*111+Math.abs(p[1]-q[1])*91>=km)out.push(p)}out.push(poly[poly.length-1]);return out}
+async function ropt(){const {A,st}=stopsPts();if(st.length<2||!A)return;
+ if(SHAPE&&plan.to){const th=thin(SHAPE);setIds(st.map(s=>({s,p:alongPoly(th,s).pos})).sort((a,b)=>a.p-b.p).map(x=>x.s.id));return}
+ let cur=A;const rest=[...st],out=[];while(rest.length){let bi=0,bd=1e9;rest.forEach((s,i)=>{const d=km(cur,s);if(d<bd){bd=d;bi=i}});cur=rest[bi];out.push(rest.splice(bi,1)[0])}setIds(out.map(s=>s.id))}
 const geo=()=>new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};res(me)},()=>res(null),{enableHighAccuracy:true,timeout:10000})});
 async function build(){if(!S)return;if(!plan.to){msg('先に目的地を選んでください（入力して「探す」→候補をタップ）。');$('pTo').focus();return}
  let A=plan.from;if(!A){msg('現在地を確認しています…');A=await geo();if(!A){msg('現在地を取れませんでした。出発に地名を入れて「探す」で選んでください。');return}}
- const B=plan.to,w=+$('pW').value,n=+$('pN').value,pr=$('pP').value,c=[];
- for(const s of S.stores){if(s.lat==null||!sv(s))continue;const p=proj(A,B,s);if(p.d<=w&&p.t>=-0.02&&p.t<=1.02)c.push({s,...p})}
- if(!c.length){msg(`道の両側${w}km以内に、いまの絞り込み（${sChain||T[sType]||'すべて'}）の店がありません。幅を広げるか絞り込みを変えてください。`);return}
- const wt=x=>{const s=x.s,b=pr==='cam'?(s.type==='camera'?0:s.camera==='yes'?1:2):pr==='indie'?(isIndie(s)?0:s.type==='camera'?1:2):pr==='rec'?(s.type==='recycle'?0:1):0;return b*1000+x.d};
- c.sort((a,b)=>wt(a)-wt(b));let pick=[],spread=true;
- if(pr==='near')pick=c.slice(0,n);else{const bk=Array.from({length:n},()=>[]);for(const x of c)bk[Math.min(n-1,Math.floor(Math.max(0,Math.min(.9999,x.t))*n))].push(x);
-  const top=wt(c[0])>=1000?1e9:1000;for(const b of bk)if(b.length&&wt(b[0])<top)pick.push(b[0]);const gap=.5/n;for(const pass of [gap,gap/4,0]){for(const x of c){if(pick.length>=n)break;if(!pick.includes(x)&&pick.every(p=>Math.abs(p.t-x.t)>=pass))pick.push(x)}if(pass===gap)spread=pick.length>=n}}
- pick.sort((a,b)=>a.t-b.t);setIds(pick.map(x=>x.s.id));fitRoute();
- msg(`道の両側${w}km以内の${c.length}店から${pick.length}店を選びました（直線で約${Math.round(c[0].len)}km）。${spread?'':'途中に店が少なく、一部が近い場所に固まりました。幅を広げると分散します。'}下の「編集」で並べ替えや削除、地図のピンから追加ができます。`)}
+ const o=opt(),B=plan.to,MAX=9;msg((o.hw?'高速あり':'高速なし')+'で道を調べています…');
+ let base;try{base=await vroute([A,B],o.hw)}catch(e){msg('道のりを計算できませんでした（通信を確認して、もう一度押してください）。');return}
+ const baseMin=base.legs[0];if(baseMin+o.dwell>o.T){msg(`${o.hw?'高速あり':'高速なし'}で目的地まで運転だけで約${hm(baseMin)}かかり、使える時間（${hm(o.T)}）では店に寄れません。時間を延ばすか${o.hw?'':'高速ありに'}してください。`);setIds([],{recalc:false});SHAPE=base.shape;LEGS=base.legs;drawRoute();tray();return}
+ const th=thin(base.shape);let la1=90,la0=-90,lo1=180,lo0=-180;for(const p of th){la1=Math.min(la1,p[0]);la0=Math.max(la0,p[0]);lo1=Math.min(lo1,p[1]);lo0=Math.max(lo0,p[1])}const pad=o.w/90;
+ const c=[];for(const s of S.stores){if(s.lat==null||!sv(s)||s.lat<la1-pad||s.lat>la0+pad||s.lng<lo1-pad*1.3||s.lng>lo0+pad*1.3)continue;const a=alongPoly(th,s);if(a.d<=o.w)c.push({s,d:a.d,pos:a.pos,len:a.len,cost:a.d*2*1.4/30*60+o.dwell})}
+ if(!c.length){msg(`道から${o.w}km以内に、いまの絞り込み（${sChain||T[sType]||'すべて'}）の店がありません。幅を広げるか絞り込みを変えてください。`);return}
+ const tier=s=>o.pr==='cam'?(s.type==='camera'?0:s.camera==='yes'?1:2):o.pr==='indie'?(isIndie(s)?0:s.type==='camera'?1:2):o.pr==='rindie'?(isRIndie(s)?0:s.type==='recycle'?1:2):o.pr==='rec'?(s.type==='recycle'?0:1):0;
+ const len=c[0].len||1,nb=MAX,order=[];const tiers=[...new Set(c.map(x=>tier(x.s)))].sort();
+ for(const tr of tiers){const bk=Array.from({length:nb},()=>[]);for(const x of c)if(tier(x.s)===tr)bk[Math.min(nb-1,Math.floor(x.pos/len*nb))].push(x);for(const b of bk)b.sort((a,b)=>o.pr==='near'?a.d-b.d:a.cost-b.cost);
+  let more=true;while(more){more=false;for(const b of bk)if(b.length){order.push(b.shift());more=true}}}
+ let budget=o.T-baseMin,pick=[];for(const x of order){if(pick.length>=MAX)break;if(x.cost<=budget&&pick.every(p=>p.s.id!==x.s.id)){pick.push(x);budget-=x.cost}}
+ pick.sort((a,b)=>a.pos-b.pos);
+ for(let k=0;k<5&&pick.length;k++){let r;try{r=await vroute([A,...pick.map(x=>x.s),B],o.hw)}catch(e){break}const tot=r.legs.reduce((a,b)=>a+b,0)+pick.length*o.dwell;SHAPE=r.shape;LEGS=r.legs;
+  if(tot<=o.T)break;const drop=[...pick].sort((a,b)=>tier(b.s)-tier(a.s)||b.cost-a.cost)[0];pick=pick.filter(x=>x!==drop);SHAPE=null;LEGS=null}
+ setIds(pick.map(x=>x.s.id),{recalc:!LEGS});if(LEGS){drawRoute();tray()}fitRoute();
+ const sm=summary();msg(pick.length?`道から${o.w}km以内の${c.length}店から、時間内に回れる${pick.length}店を選びました。${sm?`合計${hm(sm.tot)}で${clk(sm.end)}着の見込み（運転は渋滞を含まない目安）。`:''}下の「編集」で入れ替え・並べ替えができ、時間は自動で計算し直します。`:`使える時間では寄り道できる店がありませんでした。時間を延ばすか${o.hw?'':'高速ありに'}してください。`)}
 const CAND={};
 async function find(which){const inp=$(which==='from'?'pFrom':'pTo'),ul=$(which==='from'?'cFrom':'cTo'),q=inp.value.trim();
  if(!q){if(which==='from'){plan.from=null;psave();drawRoute();tray();ul.hidden=true;msg('出発は現在地にしました。')}return}
@@ -475,18 +515,22 @@ async function find(which){const inp=$(which==='from'?'pFrom':'pTo'),ul=$(which=
  let k=0;for(const s of S?S.stores:[]){if(s.lat==null)continue;const h=(s.chain+s.name+s.addr).toLowerCase();if(ws.every(w=>h.includes(w))){out.push({n:s.name,sub:'店舗・'+(s.city||s.pref),lat:s.lat,lng:s.lng});if(++k>=3)break}}
  if(out.length<4)try{const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q)).then(r=>r.json());for(const x of r.slice(0,5))out.push({n:x.properties.title,sub:'住所',lat:x.geometry.coordinates[1],lng:x.geometry.coordinates[0]})}catch(e){}
  CAND[which]=out;ul.innerHTML=out.length?out.map((o,i)=>`<li><button type="button" data-pick="${which}:${i}">${esc(o.n)}<small>${esc(o.sub||'')}</small></button></li>`).join(''):'<li class="em">見つかりませんでした。駅名や住所で試してください。</li>'}
-function setEnd(which,o){plan[which]={n:o.n,lat:o.lat,lng:o.lng};$(which==='from'?'pFrom':'pTo').value=o.n;$(which==='from'?'cFrom':'cTo').hidden=true;psave();drawRoute();tray();
+function setEnd(which,o){plan[which]={n:o.n,lat:o.lat,lng:o.lng};$(which==='from'?'pFrom':'pTo').value=o.n;$(which==='from'?'cFrom':'cTo').hidden=true;psave();drawRoute();tray();schedRecalc();
  if(LM){LM.closePopup();LM.setView([o.lat,o.lng],Math.max(LM.getZoom(),11))}msg(which==='to'?`目的地: ${o.n}。「ルートを作る」で途中の店を選びます。`:`出発: ${o.n}`)}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r&&S){e.preventDefault();rtoggle(+r.dataset.r);return}
  const mv=e.target.closest('[data-mv]');if(mv){const[i,d]=mv.dataset.mv.split(':').map(Number),a=[...plan.ids];[a[i],a[i+d]]=[a[i+d],a[i]];setIds(a);return}
  const pk=e.target.closest('[data-pick]');if(pk){const[w,i]=pk.dataset.pick.split(':');setEnd(w,CAND[w][+i]);return}
  const fd=e.target.closest('[data-find]');if(fd){find(fd.dataset.find);return}
+ const hr=e.target.closest('[data-here]');if(hr){plan.from=null;$('pFrom').value='';$('cFrom').hidden=true;psave();msg('出発は現在地にしました。');geo().then(()=>{drawRoute();schedRecalc()});return}
  const st=e.target.closest('[data-set]');if(st&&S){const w=st.dataset.set;if(st.dataset.sid){const s=byId(+st.dataset.sid);setEnd(w,{n:s.name,lat:s.lat,lng:s.lng})}else{const[a,b]=st.dataset.ll.split(',').map(Number);setEnd(w,{n:'地図で選んだ場所',lat:a,lng:b})}}});
 for(const [id,w] of [['pFrom','from'],['pTo','to']])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find(w)}});
+{const d=new Date(Date.now()+6e5);d.setMinutes(Math.ceil(d.getMinutes()/10)*10);$('pDep').value=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()%60).padStart(2,'0')}`}
 $('pGo').addEventListener('click',build);
+{const PO=['pT','pD','pHw','pW','pP'];try{const v=JSON.parse(store('cr-po')||'{}');for(const k of PO)if(v[k]!=null)$(k).value=v[k]}catch(e){}
+ for(const k of [...PO,'pDep'])$(k).addEventListener('change',()=>{const v={};for(const x of PO)v[x]=$(x).value;store('cr-po',JSON.stringify(v));tray();if(k==='pHw')schedRecalc()})}
 $('rOpt').addEventListener('click',async()=>{if(!startPt())await geo();ropt()});
 $('rShow').addEventListener('click',()=>{$('redit').hidden=!$('redit').hidden;$('rShow').textContent=$('redit').hidden?'編集':'閉じる'});
-$('rClr').addEventListener('click',()=>{if(!confirm('ルート（出発・目的地・選んだ店）を消しますか？'))return;plan.from=plan.to=null;$('pFrom').value=$('pTo').value='';setIds([]);drawRoute();msg('')});
+$('rClr').addEventListener('click',()=>{if(!confirm('ルート（出発・目的地・選んだ店）を消しますか？'))return;plan.from=plan.to=null;SHAPE=LEGS=null;$('pFrom').value=$('pTo').value='';setIds([],{recalc:false});drawRoute();msg('')});
 $('locBtn').addEventListener('click',()=>{$('locBtn').textContent='📍 取得中…';geo().then(p=>{$('locBtn').textContent='📍 現在地の近く';if(!p)return alert('現在地を取得できませんでした（設定で位置情報を許可してください）');sPref=null;shown=60;
   if(LM){LM.setView([me.lat,me.lng],12);if(meMk)meMk.remove();meMk=L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1d63c8',fillOpacity:1}).addTo(LM)}smap();drawRoute()})});
 $('allBtn').addEventListener('click',()=>{me=null;sPref=null;shown=60;if(meMk){meMk.remove();meMk=null}if(LM)LM.setView([36.2,137.8],5);smap()});
@@ -512,7 +556,7 @@ const goRoute=()=>show(views.includes(location.hash.slice(1))?location.hash.slic
 window.addEventListener('hashchange',goRoute);goRoute();
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;$('upd').textContent=d.updated;strip();macro();bar();list();voice();srcs()})
  .catch(()=>{$('mlist').innerHTML='<li class="empty">データを読み込めませんでした。再読み込みしてください。</li>'});
-fetch('stores.json').then(r=>r.json()).then(d=>{const C=d.chains;S={stores:d.rows.map((r,id)=>({id,chain:C[r[0]][0],type:C[r[0]][1],name:r[1],pref:r[2],city:r[3],addr:r[4],tel:r[5],url:r[6],lat:r[7],lng:r[8],camera:r[9],note:r[10]}))};sbar();smap();lInit();tray()})
+fetch('stores.json').then(r=>r.json()).then(d=>{const C=d.chains;S={stores:d.rows.map((r,id)=>({id,chain:C[r[0]][0],type:C[r[0]][1],name:r[1],pref:r[2],city:r[3],addr:r[4],tel:r[5],url:r[6],lat:r[7],lng:r[8],camera:r[9],note:r[10]}))};sbar();smap();lInit();tray();if(plan.to||plan.ids.length)schedRecalc()})
  .catch(()=>{$('slist').innerHTML='<li class="empty">店舗データを読み込めませんでした。</li>'});
 }
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
