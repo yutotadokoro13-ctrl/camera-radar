@@ -253,7 +253,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <label>1店の滞在<select id="pD"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select></label>
         <label>高速道路<select id="pHw"><option value="1">使う</option><option value="0">使わない</option></select></label>
         <label>道からの寄り道<select id="pW"><option value="2">2kmまで</option><option value="5" selected>5kmまで</option><option value="10">10kmまで</option></select></label>
-        <label>優先する店<select id="pP"><option value="cam">カメラ専門店</option><option value="indie">カメラ店（個人・中小）</option><option value="rec">リサイクル店</option><option value="rindie">リサイクル店（個人・質屋）</option><option value="near">道に近い店</option></select></label>
+        <label>優先する店<select id="pP"><option value="cam">カメラ専門店</option><option value="indie">個人カメラ店</option><option value="rec">リサイクル店</option><option value="rindie">個人リサイクル店・質屋</option><option value="near">道に近い店</option></select></label>
       </div>
       <button type="button" class="gob" id="pGo">ルートを作る</button>
       <p class="pmsg" id="pMsg" role="status"></p>
@@ -371,14 +371,14 @@ $('vbar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){v
 const PREF=[['北海道',13,0],['青森県',13,1],['秋田県',12,2],['岩手県',13,2],['山形県',12,3],['宮城県',13,3],['石川県',9,4],['富山県',10,4],['新潟県',11,4],['福島県',12,4],['福井県',8,5],['岐阜県',9,5],['長野県',10,5],['群馬県',11,5],['栃木県',12,5],['茨城県',13,5],['島根県',3,6],['鳥取県',4,6],['兵庫県',5,6],['京都府',6,6],['滋賀県',7,6],['三重県',8,6],['愛知県',9,6],['山梨県',10,6],['埼玉県',11,6],['東京都',12,6],['千葉県',13,6],['山口県',2,7],['広島県',3,7],['岡山県',4,7],['大阪府',5,7],['奈良県',6,7],['静岡県',10,7],['神奈川県',11,7],['佐賀県',0,8],['福岡県',1,8],['愛媛県',3,8],['香川県',4,8],['和歌山県',5,8],['長崎県',0,9],['熊本県',1,9],['大分県',2,9],['高知県',3,9],['徳島県',4,9],['鹿児島県',1,10],['宮崎県',2,10],['沖縄県',0,11]];
 const short=p=>p==='北海道'?'北海道':p.replace(/[都府県]$/,'');
 let sType=store('cr-st')||'buy',sCam=store('cr-sc')!=='0',sPref=null,sq='',sChain='',shown=60;
-const T={buy:'仕入れできる店',camera:'カメラ専門店',indie:'カメラ店（個人・中小）',recycle:'リサイクル店',rindie:'リサイクル店（個人・質屋）',kaitori:'買取専門'};
+const T={buy:'仕入れできる店',camera:'カメラ専門店',indie:'個人カメラ店',recycle:'リサイクル店',rindie:'個人リサイクル店・質屋',kaitori:'買取専門'};
 const BIG=new Set(['カメラのキタムラ']),RIND=new Set(['個人リサイクル店','質屋']);
-const isIndie=s=>s.type==='camera'&&!BIG.has(s.chain);
+const isIndie=s=>s.chain==='個人カメラ店';
 const isRIndie=s=>RIND.has(s.chain);
 function tOk(s,t=sType){return t==='all'||(t==='buy'?s.type!=='kaitori':t==='indie'?isIndie(s):t==='rindie'?isRIndie(s):s.type===t)}
 function sv(s){return tOk(s)&&(!sChain||s.chain===sChain)&&(!sCam||s.camera!=='no')&&(!sq||(s.chain+s.name+s.addr).toLowerCase().includes(sq))}
 function sbar(){const cs={};for(const s of S.stores)if(tOk(s)&&(!sCam||s.camera!=='no'))cs[s.chain]=(cs[s.chain]||0)+1;if(sChain&&!cs[sChain])sChain='';
- $('sbar').innerHTML=[['buy','仕入れできる店'],['camera','カメラ専門店'],['indie','カメラ店（個人・中小）'],['recycle','リサイクル店'],['rindie','リサイクル店（個人・質屋）'],['kaitori','買取専門'],['all','すべて']].map(([k,l])=>`<button class="chip" type="button" data-t="${k}" aria-pressed="${k===sType}">${l}</button>`).join('')+
+ $('sbar').innerHTML=[['buy','仕入れできる店'],['camera','カメラ専門店'],['indie','個人カメラ店'],['recycle','リサイクル店'],['rindie','個人リサイクル店・質屋'],['kaitori','買取専門'],['all','すべて']].map(([k,l])=>`<button class="chip" type="button" data-t="${k}" aria-pressed="${k===sType}">${l}</button>`).join('')+
  `<select id="sch" aria-label="チェーンで絞り込む"><option value="">チェーン: すべて</option>${Object.entries(cs).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<option value="${esc(c)}"${c===sChain?' selected':''}>${esc(c)}（${n}）</option>`).join('')}</select>`+
  `<label class="tog" for="scam"><input type="checkbox" id="scam" ${sCam?'checked':''}>カメラを扱わない業態を除く</label><input class="q" id="sq" type="search" placeholder="店名・市区町村" value="${esc(sq)}" aria-label="店舗を検索">`}
 const gmQ=s=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.lat!=null?`${s.lat},${s.lng}`:`${s.chain} ${s.name} ${s.addr}`);
