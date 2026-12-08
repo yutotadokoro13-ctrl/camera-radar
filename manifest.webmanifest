@@ -1,0 +1,2 @@
+{"name":"カメラ物販レーダー","short_name":"物販レーダー","start_url":"./#map","scope":"./","display":"standalone","background_color":"#221f1c","theme_color":"#221f1c","lang":"ja",
+ "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

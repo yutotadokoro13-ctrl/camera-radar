@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カメラ物販レーダー</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#221f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="物販レーダー">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/MarkerCluster.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/*
+VOICE: 物販者のためのレーダー。大きな流れと足元の動きを、日付・出典・物販への意味つきで短く。
+IDEA: 暗室のコンタクトシートと、県ごとのタイル地図。
+PICTURE: 冒頭の「次の機会」ストリップと、店舗マップの47都道府県タイル。
+COLOUR and TYPE: 墨色の帯とセーフライトの赤、本文は白地。数字は Archivo、本文は Zen Kaku Gothic New。
+LAYOUT: 帯（見出し＋ストリップ＋タブ）→ タブごとの本文（マクロ／ミクロ／店舗マップ／情報源）。
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf8,#141211);--ink:light-dark(#1d1b19,#ece8e3);--mute:light-dark(#6b6560,#a39c95);
+--line:light-dark(#e4dfd9,#2e2a27);--band:light-dark(#221f1c,#0c0b0a);--bandink:#f2ede7;
+--red:light-dark(#c8231b,#ff5a4c);--safe:#e23b2e;--chip:light-dark(#f1ede8,#211e1b);--card:light-dark(#ffffff,#1b1917);
+--t0:light-dark(#f1ede8,#211e1b);--t1:light-dark(#f6d3cc,#4a221c);--t2:light-dark(#ec9b8d,#7a2e24);--t3:light-dark(#d9573f,#b33d2c);--t4:light-dark(#a8261a,#e2553f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(16px,5vw,env(safe-area-inset-left,0px));padding-right:max(16px,5vw,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink);padding-bottom:0}
+h1{font:800 clamp(32px,5vw,50px)/1.05 "Zen Kaku Gothic New",sans-serif;margin:0 0 8px;text-wrap:balance;letter-spacing:.02em}
+.sub{color:#bdb5ac;margin:0;font-size:15px;max-width:72ch}
+.strip{margin-top:24px;display:flex;gap:2px;overflow-x:auto;scroll-snap-type:x mandatory;background:#000;padding:22px 2px;border-radius:4px;position:relative}
+.strip::before,.strip::after{content:"";position:absolute;left:0;right:0;height:10px;background:repeating-linear-gradient(90deg,transparent 0 10px,#3a342f 10px 20px)}
+.strip::before{top:6px}.strip::after{bottom:6px}
+.frame{flex:0 0 clamp(220px,24%,270px);scroll-snap-align:start;background:#2a2622;color:var(--bandink);padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px;text-decoration:none;border-radius:2px}
+.frame:hover,.frame:focus-visible{background:#3a2420;outline:none}
+.frame .d{font:800 30px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.frame .d small{font-size:15px;font-weight:600;margin-left:4px;color:#bdb5ac}
+.frame .t{font-weight:700;line-height:1.35}
+.frame .p{font-size:13px;color:#bdb5ac}
+.frame .left{font:700 13px Archivo,sans-serif;color:var(--safe);margin-top:auto}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:20px}
+.tab{font:inherit;font-size:15px;min-height:48px;padding:0 18px;background:transparent;color:#bdb5ac;border:0;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--bandink);border-bottom-color:var(--safe);font-weight:700}
+.tab:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,.tile:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+main.band{padding-top:24px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.chip{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .n{font-family:Archivo,sans-serif;margin-left:6px;opacity:.7}
+.tog{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);min-height:44px;cursor:pointer}
+.tog input{width:18px;height:18px;accent-color:var(--red)}
+.q,select{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+.q{flex:1 1 220px;max-width:340px}
+h2{font:700 24px/1.2 "Zen Kaku Gothic New",sans-serif;margin:40px 0 6px}
+section>h2:first-child{margin-top:8px}
+.lead{color:var(--mute);margin:0 0 16px;font-size:15px;max-width:75ch}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:116px minmax(0,1fr) 150px;gap:4px 20px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+.row.past{opacity:.5}
+.date{font:700 16px/1.3 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.date span{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+.ttl{font-weight:700;font-size:17px;line-height:1.45;margin:0}
+.ttl a{text-decoration-color:var(--line);text-underline-offset:3px}
+.ttl a:hover{text-decoration-color:var(--red)}
+.meta{color:var(--mute);font-size:14px;margin:2px 0 0}
+.note{font-size:15px;margin:6px 0 0}
+.imp{font-size:14px;margin-top:8px;padding:8px 12px;background:var(--chip);border-radius:4px}
+.imp b{font-weight:700;margin-right:6px}
+.side{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-content:flex-start}
+.tag{font-size:13px;padding:2px 10px;border-radius:3px;background:var(--chip);white-space:nowrap;border-left:3px solid var(--mute)}
+.k-junk{border-left-color:var(--red)}.k-fair{border-left-color:#2f6fb3}.k-flea{border-left-color:#a8741a}.k-sale{border-left-color:#7a4fb0}.k-fuku{border-left-color:#d4552a}.k-recy{border-left-color:#2f8a6a}
+.sns{font:700 12px Archivo,sans-serif;padding:2px 8px;border-radius:3px;background:var(--ink);color:var(--bg)}
+.st{font-size:13px;padding:2px 10px;border-radius:3px;border:1px solid var(--line);white-space:nowrap}
+.st.warn{border-color:var(--red);color:var(--red)}
+.cd{font:700 13px Archivo,sans-serif;color:var(--red);white-space:nowrap}
+.empty{padding:28px 0;color:var(--mute)}
+.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;list-style:none;margin:0;padding:0}
+.watch li{padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+.watch .w{font:700 14px Archivo,"Zen Kaku Gothic New",sans-serif;color:var(--red)}
+.watch b{display:block;margin:2px 0 4px}
+.watch p{margin:0;font-size:14px;color:var(--mute)}
+.sig{list-style:none;margin:0;padding:0}
+.sig li{display:grid;grid-template-columns:70px minmax(0,1fr);gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sig .who{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px;white-space:nowrap}
+td.m{font-weight:700}td.num{text-align:right;font-family:Archivo,sans-serif;font-variant-numeric:tabular-nums}
+/* map */
+.mapwrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.jmap{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;max-width:640px}
+.tile{aspect-ratio:1;border:0;border-radius:3px;font:500 11px/1.1 "Zen Kaku Gothic New",sans-serif;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;background:var(--t0)}
+.tile b{font:700 11px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.tile.l3,.tile.l4{color:#fff}
+.tile[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink) inset}
+.legend{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+.legend i{width:18px;height:12px;border-radius:2px;display:inline-block}
+.lmap{width:100%;height:min(68vh,620px);border:1px solid var(--line);border-radius:6px;margin-bottom:16px;z-index:0}
+.maptools{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}
+.mk{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.mk.camera{background:#c8231b}.mk.recycle{background:#2f8a6a}.mk.kaitori{background:#8a837c}
+.mk.on{width:16px;height:16px;background:#1d63c8}
+.marker-cluster{background:rgba(200,35,27,.25)}.marker-cluster div{background:rgba(200,35,27,.8);color:#fff;font:700 12px Archivo,sans-serif}
+.marker-cluster{border-radius:20px}.marker-cluster div{width:30px;height:30px;margin-left:5px;margin-top:5px;text-align:center;border-radius:15px}.marker-cluster span{line-height:30px}
+.leaflet-popup-content{font:14px/1.5 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;margin:12px 14px}
+.pp b{display:block;font-size:15px}.pp .ad{color:#6b6560;font-size:13px}.pp .bt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pp .bt a,.pp .bt button,.lk button{font:inherit;font-size:13px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #d8d2cb;background:#f1ede8;color:#1d1b19;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.pp .bt .go{background:#1d63c8;border-color:#1d63c8;color:#fff}
+.lk button[aria-pressed=true],.pp .bt button[aria-pressed=true]{background:#1d63c8;border-color:#1d63c8;color:#fff}
+.legend2{display:flex;gap:14px;font-size:12px;color:var(--mute);margin:-8px 0 14px;flex-wrap:wrap}.legend2 span{display:inline-flex;gap:6px;align-items:center}
+details.pf summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--band);color:var(--bandink);padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+.tray[hidden]{display:none}
+.tray .tt{flex:1 1 160px;font-size:14px}.tray .tt b{font:800 18px Archivo,sans-serif;margin-right:4px}
+.tray button,.tray a{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #4a433d;background:#2a2622;color:var(--bandink);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.tray .go{background:#1d63c8;border-color:#1d63c8;color:#fff;font-weight:700}
+.rlist{list-style:none;margin:0;padding:0;width:100%;font-size:13px;max-height:30vh;overflow:auto}
+.rlist li{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid #3a342f}.rlist li span{flex:1}
+.rlist button{min-height:32px;padding:0 10px}
+body.hastray{padding-bottom:90px}
+.dist{font:700 12px Archivo,sans-serif;color:var(--red);margin-left:6px}
+.tabs{position:sticky;top:0}
+@media(display-mode:standalone){header.band{padding-top:calc(16px + env(safe-area-inset-top))}}
+.cnt{font:800 clamp(28px,4vw,40px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.chains{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:4px}
+.chains li{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:8px;font-size:14px;align-items:center}
+.chains .bar2{height:8px;border-radius:2px;background:var(--red);opacity:.75}
+.stores{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.stores li{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.stores .nm{font-weight:700}
+.stores .ad{font-size:13px;color:var(--mute)}
+.stores .lk{display:flex;gap:10px;font-size:13px;white-space:nowrap;align-items:start}
+.cam{font-size:12px;padding:1px 8px;border-radius:3px;border:1px solid var(--line);margin-left:6px;font-weight:500}
+.cam.yes{border-color:var(--red);color:var(--red)}
+.more{font:inherit;min-height:44px;padding:0 18px;margin-top:12px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--ink);cursor:pointer}
+.src{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;list-style:none;padding:0;margin:0}
+.src a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:4px;text-decoration:none;background:var(--card);min-height:44px}
+.src a:hover{border-color:var(--red)}
+.src b{display:block}.src span{font-size:13px;color:var(--mute)}
+footer{color:var(--mute);font-size:13px;margin-top:40px}
+.load{color:var(--mute);padding:24px 0}
+@media(max-width:860px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+.row{grid-template-columns:minmax(0,1fr);gap:6px}.side{justify-content:flex-start;order:-1}
+.frame{flex-basis:78%}.sig li{grid-template-columns:minmax(0,1fr)}
+.tile{font-size:9px}.tile b{font-size:9px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-weight:400}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>カメラ物販レーダー</h1>
+  <p class="sub">中古カメラ物販を広げるための情報をここに集める。大きな流れ（市場・輸出・地政学・為替）と足元の動き（催事・リサイクル店・現場の声）、全国の取扱店。更新 <span id="upd">—</span></p>
+  <div class="strip" id="strip" aria-label="次の機会"></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-v="macro" aria-selected="true">マクロ</button>
+    <button class="tab" role="tab" data-v="micro" aria-selected="false">ミクロ</button>
+    <button class="tab" role="tab" data-v="map" aria-selected="false">店舗マップ</button>
+    <button class="tab" role="tab" data-v="src" aria-selected="false">情報源</button>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section id="v-macro">
+    <h2>注視する指標・イベント</h2>
+    <p class="lead">今後3〜6か月で物販に効いてくるもの。</p>
+    <ul class="watch" id="watch"></ul>
+    <h2>マクロの動き</h2>
+    <p class="lead">市場・輸出と関税・地政学・為替・供給・国内制度。事実と、物販にとっての意味を分けて書く。</p>
+    <div class="bar" id="mbar"></div>
+    <ul class="list" id="mlist"><li class="load">読み込み中…</li></ul>
+    <h2>販路と出口</h2>
+    <p class="lead">カテゴリーごとの仕入れ先と売り先。環境の変化に合わせて更新する。</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>カテゴリー</th><th>機種例</th><th>仕入れ先</th><th>出口</th><th>理由・注意</th></tr></thead><tbody id="exitT"></tbody></table></div>
+    <div class="scroll"><table class="stack" style="margin-top:20px"><thead><tr><th>販路</th><th>手数料</th><th>向いているもの</th></tr></thead><tbody id="feeT"></tbody></table></div>
+  </section>
+
+  <section id="v-micro" hidden>
+    <h2>催事・リサイクル店・セール</h2>
+    <p class="lead">全国の中古カメラ市、ジャンク市、骨董市、リサイクル店とカメラ店のセール・福袋。</p>
+    <div class="bar" id="bar"></div>
+    <ul class="list" id="list"></ul>
+    <h2>現場の声</h2>
+    <p class="lead">Xで拾った一般ユーザー・リサイクル店・同業者の発言の要約と、物販にとっての意味。</p>
+    <div class="bar" id="vbar"></div>
+    <ul class="sig" id="sig"></ul>
+    <h2>例年の開催時期</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>時期</th><th>催事</th><th>場所</th><th>メモ</th></tr></thead><tbody id="cal"></tbody></table></div>
+  </section>
+
+  <section id="v-map" hidden>
+    <h2>全国の中古カメラ取扱店</h2>
+    <p class="lead">地図はピンチで拡大。ピンをタップすると店の情報と Google マップへのボタンが出る。「ルートに追加」で店を選んでいくと、回る順の経路を Google マップで開ける。「買取専門」は店頭販売のない買取店（同業の買取の動きを見る用）。</p>
+    <div class="bar" id="sbar"></div>
+    <div class="maptools"><button class="chip" type="button" id="locBtn">📍 現在地の近く</button><button class="chip" type="button" id="allBtn">全国を表示</button></div>
+    <div class="legend2"><span><i class="mk camera"></i>カメラ専門店</span><span><i class="mk recycle"></i>リサイクル店</span><span><i class="mk kaitori"></i>買取専門</span><span><i class="mk on"></i>ルートに追加済み</span></div>
+    <div class="lmap" id="lmap" aria-label="店舗の地図"></div>
+    <div class="mapwrap">
+      <details class="pf" id="pfBox" open><summary>都道府県で絞り込む</summary>
+        <div class="jmap" id="jmap" aria-label="都道府県タイル地図"></div>
+        <div class="legend" id="legend"></div>
+      </details>
+      <div>
+        <div class="cnt" id="scnt">—</div>
+        <div class="meta" id="sscope">全国</div>
+        <ul class="chains" id="chains"></ul>
+      </div>
+    </div>
+    <h2 id="slistH">店舗リスト</h2>
+    <ul class="stores" id="slist"><li class="load">読み込み中…</li></ul>
+    <button class="more" id="more" type="button" hidden>さらに表示</button>
+  </section>
+
+  <section id="v-src" hidden>
+    <h2>SNSで探す</h2>
+    <p class="lead">新しい順のX検索や店舗アカウント。</p>
+    <ul class="src" id="sns"></ul>
+    <h2>情報源</h2>
+    <ul class="src" id="srcL"></ul>
+  </section>
+
+  <footer>出典のある情報だけを載せている。「推測」と書いたものは推測。催事は来場前に必ず公式を確認。店舗リストは各社公式の店舗一覧から作成。地図は国土地理院の地理院タイル。</footer>
+</div></main>
+<div class="tray" id="tray" hidden>
+  <div class="tt"><b id="rn">0</b>店をルートに追加</div>
+  <button type="button" id="rOpt">近い順に並べ替え</button>
+  <button type="button" id="rShow">一覧</button>
+  <button type="button" id="rClr">クリア</button>
+  <a class="go" id="rGo" target="_blank" rel="noopener">Googleマップで経路</a>
+  <ul class="rlist" id="rlist" hidden></ul>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/markercluster.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c||1)};
+const t0=new Date();t0.setHours(0,0,0,0);
+const W='日月火水木金土',md=d=>`${d.getMonth()+1}/${d.getDate()}`;
+const warn=s=>s==='未発表'||s==='要確認';
+const store=(k,v)=>{try{if(v!==undefined)localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}};
+const link=(u,t)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+let D=null,S=null;
+
+/* ---------- strip ---------- */
+const left=i=>{const s=pd(i.s),e=pd(i.e);if(e<t0)return null;if(s<=t0)return'開催中';return'あと'+Math.round((s-t0)/864e5)+'日'};
+function strip(){
+ const up=D.items.filter(i=>i.k!=='news'&&!i.ongoing&&pd(i.e)>=t0&&i.pri!=='C'&&(pd(i.s)-t0)/864e5<=45)
+  .sort((a,b)=>Math.max(pd(a.s),t0)-Math.max(pd(b.s),t0)).slice(0,8);
+ $('strip').innerHTML=up.map(i=>{const s=pd(i.s);return `<a class="frame" href="${esc(i.u)}" target="_blank" rel="noopener">
+ <div class="d">${i.approx?esc(i.approx):md(s)}<small>${i.approx?'':W[s.getDay()]}</small></div><div class="t">${esc(i.t)}</div>
+ <div class="p">${esc(i.p)}</div><div class="left">${left(i)}${warn(i.st)?'・'+esc(i.st):''}</div></a>`}).join('');
+}
+
+/* ---------- macro ---------- */
+let mc='all';
+function macro(){
+ $('watch').innerHTML=D.watch.map(w=>`<li><div class="w">${esc(w[0])}</div><b>${esc(w[1])}</b><p>${esc(w[2])}</p></li>`).join('');
+ const cats=[...new Set(D.macro.map(m=>m.cat))];
+ $('mbar').innerHTML=[['all','すべて'],...cats.map(c=>[c,c])].map(([k,l])=>`<button class="chip" type="button" data-c="${esc(k)}" aria-pressed="${k===mc}">${esc(l)}<span class="n">${k==='all'?D.macro.length:D.macro.filter(m=>m.cat===k).length}</span></button>`).join('');
+ $('mlist').innerHTML=D.macro.filter(m=>mc==='all'||m.cat===mc).sort((a,b)=>b.d.localeCompare(a.d)).map(m=>`<li class="row">
+ <div class="date">${esc(m.d.length>7?md(pd(m.d)):m.d.slice(5)+'月')}<span>${esc(m.d.slice(0,4))}年</span></div>
+ <div><p class="ttl">${link(m.u,m.t)}</p><p class="note">${esc(m.fact)}</p>${m.imp?`<div class="imp"><b>物販への意味</b>${esc(m.imp)}</div>`:''}</div>
+ <div class="side"><span class="tag">${esc(m.cat)}</span></div></li>`).join('');
+ const row=r=>`<tr>${r.map((c,j)=>`<td${j?'':' class="m"'}>${esc(c)}</td>`).join('')}</tr>`;
+ $('exitT').innerHTML=D.exits.map(row).join('');$('feeT').innerHTML=D.fees.map(row).join('');
+}
+$('mbar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){mc=b.dataset.c;macro()}});
+
+/* ---------- micro ---------- */
+const K={junk:'ジャンク市',recy:'リサイクル店',sale:'店舗セール',fuku:'福袋',fair:'カメラ博・中古市',flea:'フリマ・骨董市',news:'ニュース'};
+let cur=store('cr-k')||'all',past=store('cr-p')==='1',q='',vk='all';
+const fd=i=>{if(i.approx)return{a:i.approx,b:i.s.slice(0,4)+'年・目安'};const s=pd(i.s),e=pd(i.e),one=i.s===i.e;
+ return{a:md(s)+(one?'':'–'+md(e)),b:s.getFullYear()+'年 '+W[s.getDay()]+(one?'':'–'+W[e.getDay()])}};
+function vis(i,k=cur){const hit=!q||(i.t+i.p+(i.n||'')+(i.buy||'')+(i.exit||'')).toLowerCase().includes(q);
+ return hit&&(k==='all'||i.k===k)&&(past||pd(i.e)>=t0||i.k==='news')}
+function bar(){$('bar').innerHTML=[['all','すべて'],...Object.entries(K)].map(([k,l])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===cur}">${l}<span class="n">${D.items.filter(i=>vis(i,k)).length}</span></button>`).join('')+
+ `<input class="q" id="q" type="search" placeholder="店名・地域・機種で絞り込み" value="${esc(q)}" aria-label="キーワードで絞り込み"><label class="tog" for="past"><input type="checkbox" id="past" ${past?'checked':''}>終了分も表示</label>`}
+function list(){const v=D.items.filter(i=>vis(i));
+ const up=v.filter(i=>i.k!=='news'&&pd(i.e)>=t0).sort((a,b)=>(a.ongoing?1:0)-(b.ongoing?1:0)||a.s.localeCompare(b.s));
+ const nw=v.filter(i=>i.k==='news').sort((a,b)=>b.s.localeCompare(a.s)),ps=v.filter(i=>i.k!=='news'&&pd(i.e)<t0).sort((a,b)=>b.s.localeCompare(a.s));
+ const row=(i,p)=>{const d=i.k==='news'?{a:md(pd(i.s)),b:i.s.slice(0,4)+'年'}:fd(i),l=i.k==='news'?'':left(i);
+ const use=[i.buy,i.exit].filter(x=>x&&x!=='—'&&x!=='同上。').join(' → ');
+ return `<li class="row${p?' past':''}"><div class="date">${esc(d.a)}<span>${esc(d.b)}</span></div>
+ <div><p class="ttl">${link(i.u,i.t)}</p><p class="meta">${esc(i.p)}</p>${i.n?`<p class="note">${esc(i.n)}</p>`:''}${use?`<div class="imp"><b>活かし方</b>${esc(use)}</div>`:''}</div>
+ <div class="side"><span class="tag k-${esc(i.k)}">${esc(K[i.k]||i.k)}</span>${i.sns?`<span class="sns">${esc(i.sns)}</span>`:''}${warn(i.st)?`<span class="st warn">${esc(i.st)}</span>`:i.st==='終了'?'<span class="st">終了</span>':''}${l?`<span class="cd">${l}</span>`:''}</div></li>`};
+ $('list').innerHTML=[...up.map(i=>row(i)),...nw.map(i=>row(i)),...ps.map(i=>row(i,1))].join('')||'<li class="empty">この条件の予定はありません。</li>'}
+const VK={all:'すべて',user:'一般ユーザー',shop:'リサイクル店・カメラ店',seller:'同業者'};
+function voice(){$('vbar').innerHTML=Object.entries(VK).map(([k,l])=>`<button class="chip" type="button" data-vk="${k}" aria-pressed="${k===vk}">${l}</button>`).join('');
+ $('sig').innerHTML=D.voices.filter(x=>vk==='all'||x.who===vk).sort((a,b)=>b.d.localeCompare(a.d)).map(x=>`<li><div class="date">${md(pd(x.d))}</div><div>
+ <div class="who">${esc(VK[x.who])}・${link(x.u,x.acct)}</div><div>${esc(x.text)}</div><div class="imp"><b>物販への意味</b>${esc(x.imp)}</div></div></li>`).join('')}
+$('bar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cur=b.dataset.k;store('cr-k',cur);bar();list()});
+$('bar').addEventListener('change',e=>{if(e.target.id==='past'){past=e.target.checked;store('cr-p',past?'1':'0');bar();list()}});
+$('bar').addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value.trim().toLowerCase();list()}});
+$('vbar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){vk=b.dataset.vk;voice()}});
+
+/* ---------- store map ---------- */
+const PREF=[['北海道',13,0],['青森県',13,1],['秋田県',12,2],['岩手県',13,2],['山形県',12,3],['宮城県',13,3],['石川県',9,4],['富山県',10,4],['新潟県',11,4],['福島県',12,4],['福井県',8,5],['岐阜県',9,5],['長野県',10,5],['群馬県',11,5],['栃木県',12,5],['茨城県',13,5],['島根県',3,6],['鳥取県',4,6],['兵庫県',5,6],['京都府',6,6],['滋賀県',7,6],['三重県',8,6],['愛知県',9,6],['山梨県',10,6],['埼玉県',11,6],['東京都',12,6],['千葉県',13,6],['山口県',2,7],['広島県',3,7],['岡山県',4,7],['大阪府',5,7],['奈良県',6,7],['静岡県',10,7],['神奈川県',11,7],['佐賀県',0,8],['福岡県',1,8],['愛媛県',3,8],['香川県',4,8],['和歌山県',5,8],['長崎県',0,9],['熊本県',1,9],['大分県',2,9],['高知県',3,9],['徳島県',4,9],['鹿児島県',1,10],['宮崎県',2,10],['沖縄県',0,11]];
+const short=p=>p==='北海道'?'北海道':p.replace(/[都府県]$/,'');
+let sType=store('cr-st')||'buy',sCam=store('cr-sc')!=='0',sPref=null,sq='',shown=60;
+const T={buy:'仕入れできる店',camera:'カメラ専門店',recycle:'リサイクル店',kaitori:'買取専門'};
+function sv(s){return(sType==='all'||(sType==='buy'?s.type!=='kaitori':s.type===sType))&&(!sCam||s.camera!=='no')&&(!sq||(s.chain+s.name+s.addr).toLowerCase().includes(sq))}
+function sbar(){$('sbar').innerHTML=[['buy','仕入れできる店'],['camera','カメラ専門店'],['recycle','リサイクル店'],['kaitori','買取専門'],['all','すべて']].map(([k,l])=>`<button class="chip" type="button" data-t="${k}" aria-pressed="${k===sType}">${l}</button>`).join('')+
+ `<label class="tog" for="scam"><input type="checkbox" id="scam" ${sCam?'checked':''}>カメラを扱わない業態を除く</label><input class="q" id="sq" type="search" placeholder="チェーン名・店名・市区町村" value="${esc(sq)}" aria-label="店舗を検索">`}
+const gmQ=s=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.lat!=null?`${s.lat},${s.lng}`:`${s.chain} ${s.name} ${s.addr}`);
+const gmD=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(s.lat!=null?`${s.lat},${s.lng}`:`${s.name} ${s.addr}`);
+const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const fk=d=>d<1?Math.round(d*1000)+'m':d<10?d.toFixed(1)+'km':Math.round(d)+'km';
+let me=null,route=[];try{route=JSON.parse(store('cr-route')||'[]')}catch(e){}
+const inR=id=>route.includes(id);
+function rbtn(s){return `<button type="button" data-r="${s.id}" aria-pressed="${inR(s.id)}">${inR(s.id)?'ルートから外す':'＋ルートに追加'}</button>`}
+function smap(){
+ const v=S.stores.filter(sv),by={};for(const s of v)by[s.pref]=(by[s.pref]||0)+1;
+ const mx=Math.max(1,...Object.values(by)),lv=n=>!n?0:n<mx*.1?1:n<mx*.25?2:n<mx*.5?3:4;
+ const cell=new Map(PREF.map(p=>[p[2]*14+p[1],p[0]]));let h='';
+ for(let r=0;r<12;r++)for(let c=0;c<14;c++){const p=cell.get(r*14+c);
+  h+=p?`<button class="tile l${lv(by[p])}" type="button" data-p="${p}" aria-pressed="${p===sPref}" style="background:var(--t${lv(by[p])})" title="${p} ${by[p]||0}店">${short(p)}<b>${by[p]||0}</b></button>`:'<span></span>'}
+ $('jmap').innerHTML=h;
+ $('legend').innerHTML='少<i style="background:var(--t1)"></i><i style="background:var(--t2)"></i><i style="background:var(--t3)"></i><i style="background:var(--t4)"></i>多　（最多 '+mx+'店）';
+ let sel=sPref?v.filter(s=>s.pref===sPref):v;
+ if(me&&!sPref){for(const s of sel)s.d=s.lat!=null?km(me,s):1e9;sel=sel.filter(s=>s.d<=30)}
+ $('scnt').textContent=sel.length.toLocaleString()+'店';$('sscope').textContent=(sPref||(me?'現在地から30km以内':'全国'))+'・'+(sType==='all'?'すべて':T[sType]);
+ const ch={};for(const s of sel)ch[s.chain]=(ch[s.chain]||0)+1;const cl=Object.entries(ch).sort((a,b)=>b[1]-a[1]).slice(0,14),cm=cl[0]?.[1]||1;
+ $('chains').innerHTML=cl.map(([k,n])=>`<li><div>${esc(k)}<div class="bar2" style="width:${Math.max(2,n/cm*100)}%"></div></div><div class="num" style="text-align:right;font-family:Archivo">${n}</div></li>`).join('');
+ $('slistH').textContent=(sPref||(me?'近くの':'全国の'))+'店舗リスト'+(me&&!sPref?'（近い順）':'');
+ const ls=me&&!sPref?[...sel].sort((a,b)=>a.d-b.d):[...sel].sort((a,b)=>(a.type===b.type?0:a.type==='camera'?-1:1)||a.pref.localeCompare(b.pref,'ja')||(a.city||'').localeCompare(b.city||'','ja'));
+ $('slist').innerHTML=ls.slice(0,shown).map(s=>`<li><div><div class="nm">${esc(s.name)}${s.camera==='yes'?'<span class="cam yes">カメラ</span>':s.camera==='maybe'?'<span class="cam">カメラ不明</span>':''}${me&&s.lat!=null?`<span class="dist">${fk(km(me,s))}</span>`:''}</div>
+ <div class="ad">${esc(s.chain)}・${esc(s.addr||s.pref)}${s.tel?'・'+esc(s.tel):''}${s.note?'・'+esc(s.note):''}</div></div>
+ <div class="lk">${link(gmQ(s),'地図')}${s.url?link(s.url,'店舗'):''}${rbtn(s)}</div></li>`).join('')||'<li class="empty">条件に合う店舗はありません。</li>';
+ $('more').hidden=ls.length<=shown;$('more').textContent=`さらに表示（残り${Math.max(0,ls.length-shown)}店）`;
+ lmarkers(v);
+}
+/* ---------- leaflet ---------- */
+let LM=null,CL=null,meMk=null;const MK=new Map();
+function icon(s){return L.divIcon({className:'',html:`<i class="mk ${inR(s.id)?'on':s.type}"></i>`,iconSize:[16,16],iconAnchor:[8,8]})}
+function pop(s){return `<div class="pp"><b>${esc(s.name)}</b><div class="ad">${esc(s.chain)}・${esc(s.addr)}</div>${s.tel?`<div class="ad"><a href="tel:${esc(s.tel.replace(/[^0-9+]/g,''))}">${esc(s.tel)}</a></div>`:''}${me?`<div class="ad">現在地から${fk(km(me,s))}</div>`:''}
+ <div class="bt"><a class="go" href="${esc(gmD(s))}" target="_blank" rel="noopener">経路</a><a href="${esc(gmQ(s))}" target="_blank" rel="noopener">Googleマップ</a>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">店舗</a>`:''}${rbtn(s)}</div></div>`}
+function lInit(){if(LM||!window.L||$('v-map').hidden)return;
+ LM=L.map('lmap',{minZoom:4,maxZoom:18,zoomControl:true,tap:false}).setView([36.2,137.8],5);
+ L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(LM);
+ CL=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:48,showCoverageOnHover:false,disableClusteringAtZoom:15});LM.addLayer(CL);
+ if(S)lmarkers(S.stores.filter(sv))}
+function lmarkers(v){if(!LM)return;CL.clearLayers();const ms=[];
+ for(const s of v){if(s.lat==null)continue;let m=MK.get(s.id);if(!m){m=L.marker([s.lat,s.lng],{icon:icon(s),title:s.name});m.bindPopup(()=>pop(s),{maxWidth:280});MK.set(s.id,m)}ms.push(m)}
+ CL.addLayers(ms)}
+function fitPref(){if(!LM)return;const p=S.stores.filter(s=>sv(s)&&s.pref===sPref&&s.lat!=null);if(p.length)LM.fitBounds(L.latLngBounds(p.map(s=>[s.lat,s.lng])),{padding:[20,20],maxZoom:13})}
+/* ---------- route ---------- */
+const byId=id=>S.stores[id];
+function rsave(){store('cr-route',JSON.stringify(route));tray()}
+function rtoggle(id){route=inR(id)?route.filter(x=>x!==id):[...route,id];rsave();const s=byId(id),m=MK.get(id);if(m){m.setIcon(icon(s));if(m.isPopupOpen())m.setPopupContent(pop(s))}
+ for(const b of document.querySelectorAll(`[data-r="${id}"]`)){b.setAttribute('aria-pressed',inR(id));b.textContent=inR(id)?'ルートから外す':'＋ルートに追加'}}
+function tray(){if(!S)return;route=route.filter(id=>S.stores[id]);const n=route.length;$('tray').hidden=!n;document.body.classList.toggle('hastray',!!n);$('rn').textContent=n;if(!n){$('rlist').hidden=true;return}
+ const st=route.slice(0,10).map(byId),pt=s=>s.lat!=null?`${s.lat},${s.lng}`:`${s.name} ${s.addr}`;
+ let u='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(pt(st[st.length-1]));
+ if(st.length>1)u+='&waypoints='+encodeURIComponent(st.slice(0,-1).map(pt).join('|'));
+ $('rGo').href=u;$('rGo').textContent=n>10?'Googleマップで経路（先頭10店）':'Googleマップで経路';
+ $('rlist').innerHTML=route.map((id,i)=>{const s=byId(id);return `<li><b>${i+1}</b><span>${esc(s.name)}<br><small>${esc(s.city||s.pref)}</small></span><button type="button" data-up="${i}" ${i?'':'disabled'}>↑</button><button type="button" data-r="${id}">外す</button></li>`}).join('')}
+function ropt(){const pts=route.map(byId);if(pts.length<2)return;let cur=me||pts[0];const rest=me?[...pts]:pts.slice(1),out=me?[]:[pts[0]];
+ while(rest.length){let bi=0,bd=1e9;rest.forEach((s,i)=>{const d=s.lat!=null?km(cur,s):5e8;if(d<bd){bd=d;bi=i}});cur=rest[bi].lat!=null?rest[bi]:cur;out.push(rest.splice(bi,1)[0])}
+ route=out.map(s=>s.id);rsave()}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r&&S){e.preventDefault();rtoggle(+r.dataset.r);return}
+ const u=e.target.closest('[data-up]');if(u){const i=+u.dataset.up;[route[i-1],route[i]]=[route[i],route[i-1]];rsave()}});
+$('rOpt').addEventListener('click',()=>{if(!me&&navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};ropt()},()=>ropt(),{timeout:8000})}else ropt()});
+$('rShow').addEventListener('click',()=>{$('rlist').hidden=!$('rlist').hidden});
+$('rClr').addEventListener('click',()=>{if(!confirm('ルートの店をすべて外しますか？'))return;const ids=route;route=[];rsave();for(const id of ids){const m=MK.get(id);if(m)m.setIcon(icon(byId(id)))}smap()});
+$('locBtn').addEventListener('click',()=>{if(!navigator.geolocation)return alert('この端末では現在地を使えません');$('locBtn').textContent='📍 取得中…';
+ navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};sPref=null;shown=60;$('locBtn').textContent='📍 現在地の近く';
+  if(LM){LM.setView([me.lat,me.lng],12);if(meMk)meMk.remove();meMk=L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1d63c8',fillOpacity:1}).addTo(LM)}smap()},
+  err=>{$('locBtn').textContent='📍 現在地の近く';alert('現在地を取得できませんでした（設定で位置情報を許可してください）')},{enableHighAccuracy:true,timeout:10000})});
+$('allBtn').addEventListener('click',()=>{me=null;sPref=null;shown=60;if(meMk){meMk.remove();meMk=null}if(LM)LM.setView([36.2,137.8],5);smap()});
+$('sbar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;sType=b.dataset.t;store('cr-st',sType);shown=60;sbar();smap()});
+$('sbar').addEventListener('change',e=>{if(e.target.id==='scam'){sCam=e.target.checked;store('cr-sc',sCam?'1':'0');shown=60;smap()}});
+$('sbar').addEventListener('input',e=>{if(e.target.id==='sq'){sq=e.target.value.trim().toLowerCase();shown=60;smap()}});
+$('jmap').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;sPref=sPref===b.dataset.p?null:b.dataset.p;shown=60;smap();if(sPref){fitPref();$('lmap').scrollIntoView({behavior:'smooth',block:'start'})}});
+$('more').addEventListener('click',()=>{shown+=200;smap()});
+
+/* ---------- sources ---------- */
+function srcs(){const xq=s=>'https://x.com/search?f=live&q='+encodeURIComponent(s);
+ const card=r=>`<li><a href="${esc(r[2].startsWith('x:')?xq(r[2].slice(2)):r[2])}" target="_blank" rel="noopener"><b>${esc(r[0])}</b><span>${esc(r[1])}</span></a></li>`;
+ $('sns').innerHTML=D.sns.map(card).join('');$('srcL').innerHTML=D.src.map(card).join('');
+ $('cal').innerHTML=D.cal.map(r=>`<tr><td class="m">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
+
+/* ---------- routing & load ---------- */
+const views=['macro','micro','map','src'];
+function show(v){for(const b of document.querySelectorAll('.tab'))b.setAttribute('aria-selected',b.dataset.v===v);
+ for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+v;
+ if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);if(v==='map')requestAnimationFrame(()=>{lInit();LM&&LM.invalidateSize()})}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)show(b.dataset.v)});
+const goRoute=()=>show(views.includes(location.hash.slice(1))?location.hash.slice(1):'macro');
+window.addEventListener('hashchange',goRoute);goRoute();
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;$('upd').textContent=d.updated;strip();macro();bar();list();voice();srcs()})
+ .catch(()=>{$('mlist').innerHTML='<li class="empty">データを読み込めませんでした。再読み込みしてください。</li>'});
+fetch('stores.json').then(r=>r.json()).then(d=>{const C=d.chains;S={stores:d.rows.map((r,id)=>({id,chain:C[r[0]][0],type:C[r[0]][1],name:r[1],pref:r[2],city:r[3],addr:r[4],tel:r[5],url:r[6],lat:r[7],lng:r[8],camera:r[9],note:r[10]}))};sbar();smap();lInit();tray()})
+ .catch(()=>{$('slist').innerHTML='<li class="empty">店舗データを読み込めませんでした。</li>'});
+}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
