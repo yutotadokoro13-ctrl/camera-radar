@@ -131,6 +131,39 @@ details.pf summary{cursor:pointer;min-height:44px;display:flex;align-items:cente
 .rlist button{min-height:32px;padding:0 10px}
 body.hastray{padding-bottom:90px}
 .dist{font:700 12px Archivo,sans-serif;color:var(--red);margin-left:6px}
+.plan{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 14px 14px;margin:0 0 16px}
+.plan summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:17px}
+.hint{font-size:13px;color:var(--mute);margin:0 0 10px}
+.pf2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center}
+.pf2 label{font-size:14px;font-weight:700}
+.pin{display:flex;gap:6px}.pin input{flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.pin button,.rbtns button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.cand{grid-column:1/-1;list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cand li button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;padding:10px 12px;min-height:44px;border:0;border-bottom:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.cand li small{color:var(--mute);margin-left:6px}
+.cand .em{padding:10px 12px;font-size:14px;color:var(--mute)}
+.popt{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0}
+.popt label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}
+.popt select{min-height:40px;font-size:15px;border-radius:8px;padding:0 8px}
+.gob{font:inherit;font-weight:700;font-size:16px;width:100%;min-height:48px;border-radius:999px;border:0;background:#1d63c8;color:#fff;cursor:pointer}
+.pmsg{font-size:14px;margin:8px 0 0}
+.pmsg:empty{display:none}
+.ep{width:26px;height:26px;border-radius:50%;background:#1d1b19;color:#fff;font:700 13px/26px "Zen Kaku Gothic New",sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.ep.to{background:#c8231b}
+.num1{position:absolute;top:-9px;left:-9px;min-width:16px;height:16px;border-radius:8px;background:#1d63c8;color:#fff;font:700 10px/16px Archivo,sans-serif;text-align:center;padding:0 3px}
+.redit{width:100%}
+.rlist{margin:6px 0 0;padding:0;list-style:none;max-height:38vh;overflow:auto}
+.rlist li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #3a342f;font-size:14px}
+.rlist li.ep2{grid-template-columns:28px minmax(0,1fr);color:#bdb5ac}
+.rlist li b{font:800 15px Archivo,sans-serif;text-align:center}
+.rlist small{display:block;color:#9c948c;font-size:12px}
+.rlist button{min-height:36px;min-width:36px;padding:0 8px!important}
+.rbtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.rbtns button{background:#2a2622;color:var(--bandink);border-color:#4a433d}
+.tray .hint{color:#9c948c;margin:8px 0 0}
+body.v-map .strip,body.v-map .sub{display:none}
+body.v-map header.band{padding-top:12px}body.v-map h1{font-size:22px;margin:0}
+body.v-map .tabs{margin-top:6px}
 .tabs{position:sticky;top:0}
 @media(display-mode:standalone){header.band{padding-top:calc(16px + env(safe-area-inset-top))}}
 .cnt{font:800 clamp(28px,4vw,40px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
@@ -203,14 +236,28 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </section>
 
   <section id="v-map" hidden>
-    <h2>全国の中古カメラ取扱店</h2>
-    <p class="lead">地図はピンチで拡大。ピンをタップすると店の情報と Google マップへのボタンが出る。「ルートに追加」で店を選んでいくと、回る順の経路を Google マップで開ける。「買取専門」は店頭販売のない買取店（同業の買取の動きを見る用）。</p>
+    <details class="plan" id="planBox" open><summary>ルートを組む</summary>
+      <p class="hint">目的地を決めると、出発地との間（直線の両側）にある店を自動で選んで回る順に並べる。山越えなど道が大きく曲がる区間は幅を広げる。地図を長押しした場所や、ピンの「目的地にする」でも選べる。</p>
+      <div class="pf2">
+        <label for="pFrom">出発</label><div class="pin"><input id="pFrom" type="search" placeholder="空欄なら現在地" autocomplete="off"><button type="button" data-find="from">探す</button></div>
+        <ul class="cand" id="cFrom" hidden></ul>
+        <label for="pTo">目的地</label><div class="pin"><input id="pTo" type="search" placeholder="駅・住所・店名（例: 長野駅）" autocomplete="off"><button type="button" data-find="to">探す</button></div>
+        <ul class="cand" id="cTo" hidden></ul>
+      </div>
+      <div class="popt">
+        <label>寄り道の幅<select id="pW"><option value="2">2km</option><option value="5" selected>5km</option><option value="10">10km</option><option value="20">20km</option></select></label>
+        <label>立ち寄る店<select id="pN"><option>3</option><option selected>5</option><option>7</option><option>9</option></select></label>
+        <label>優先<select id="pP"><option value="cam">カメラ専門店</option><option value="indie">個人・専門店</option><option value="rec">リサイクル店</option><option value="near">道に近い店</option></select></label>
+      </div>
+      <button type="button" class="gob" id="pGo">ルートを作る</button>
+      <p class="pmsg" id="pMsg" role="status"></p>
+    </details>
     <div class="bar" id="sbar"></div>
     <div class="maptools"><button class="chip" type="button" id="locBtn">📍 現在地の近く</button><button class="chip" type="button" id="allBtn">全国を表示</button></div>
-    <div class="legend2"><span><i class="mk camera"></i>カメラ専門店</span><span><i class="mk recycle"></i>リサイクル店</span><span><i class="mk kaitori"></i>買取専門</span><span><i class="mk on"></i>ルートに追加済み</span></div>
+    <div class="legend2"><span><i class="mk camera"></i>カメラ専門店</span><span><i class="mk recycle"></i>リサイクル店</span><span><i class="mk kaitori"></i>買取専門</span><span><i class="mk on"></i>ルートの店</span></div>
     <div class="lmap" id="lmap" aria-label="店舗の地図"></div>
     <div class="mapwrap">
-      <details class="pf" id="pfBox" open><summary>都道府県で絞り込む</summary>
+      <details class="pf" id="pfBox"><summary>都道府県で絞り込む</summary>
         <div class="jmap" id="jmap" aria-label="都道府県タイル地図"></div>
         <div class="legend" id="legend"></div>
       </details>
@@ -236,12 +283,14 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <footer>出典のある情報だけを載せている。「推測」と書いたものは推測。催事は来場前に必ず公式を確認。店舗リストは各社公式の店舗一覧から作成。地図は国土地理院の地理院タイル。</footer>
 </div></main>
 <div class="tray" id="tray" hidden>
-  <div class="tt"><b id="rn">0</b>店をルートに追加</div>
-  <button type="button" id="rOpt">近い順に並べ替え</button>
-  <button type="button" id="rShow">一覧</button>
-  <button type="button" id="rClr">クリア</button>
+  <div class="tt" id="rtt"><b id="rn">0</b>店</div>
+  <button type="button" id="rShow">編集</button>
   <a class="go" id="rGo" target="_blank" rel="noopener">Googleマップで経路</a>
-  <ul class="rlist" id="rlist" hidden></ul>
+  <div class="redit" id="redit" hidden>
+    <ol class="rlist" id="rlist"></ol>
+    <div class="rbtns"><button type="button" id="rOpt">回る順を整える</button><button type="button" id="rClr">ルートを消す</button></div>
+    <p class="hint">店を足すときは、地図のピンか店舗リストの「＋ルートに追加」。Googleマップに送れる立ち寄り先は9店まで。</p>
+  </div>
 </div>
 
 <script src="vendor/leaflet.js"></script>
@@ -313,18 +362,28 @@ $('vbar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){v
 /* ---------- store map ---------- */
 const PREF=[['北海道',13,0],['青森県',13,1],['秋田県',12,2],['岩手県',13,2],['山形県',12,3],['宮城県',13,3],['石川県',9,4],['富山県',10,4],['新潟県',11,4],['福島県',12,4],['福井県',8,5],['岐阜県',9,5],['長野県',10,5],['群馬県',11,5],['栃木県',12,5],['茨城県',13,5],['島根県',3,6],['鳥取県',4,6],['兵庫県',5,6],['京都府',6,6],['滋賀県',7,6],['三重県',8,6],['愛知県',9,6],['山梨県',10,6],['埼玉県',11,6],['東京都',12,6],['千葉県',13,6],['山口県',2,7],['広島県',3,7],['岡山県',4,7],['大阪府',5,7],['奈良県',6,7],['静岡県',10,7],['神奈川県',11,7],['佐賀県',0,8],['福岡県',1,8],['愛媛県',3,8],['香川県',4,8],['和歌山県',5,8],['長崎県',0,9],['熊本県',1,9],['大分県',2,9],['高知県',3,9],['徳島県',4,9],['鹿児島県',1,10],['宮崎県',2,10],['沖縄県',0,11]];
 const short=p=>p==='北海道'?'北海道':p.replace(/[都府県]$/,'');
-let sType=store('cr-st')||'buy',sCam=store('cr-sc')!=='0',sPref=null,sq='',shown=60;
-const T={buy:'仕入れできる店',camera:'カメラ専門店',recycle:'リサイクル店',kaitori:'買取専門'};
-function sv(s){return(sType==='all'||(sType==='buy'?s.type!=='kaitori':s.type===sType))&&(!sCam||s.camera!=='no')&&(!sq||(s.chain+s.name+s.addr).toLowerCase().includes(sq))}
-function sbar(){$('sbar').innerHTML=[['buy','仕入れできる店'],['camera','カメラ専門店'],['recycle','リサイクル店'],['kaitori','買取専門'],['all','すべて']].map(([k,l])=>`<button class="chip" type="button" data-t="${k}" aria-pressed="${k===sType}">${l}</button>`).join('')+
- `<label class="tog" for="scam"><input type="checkbox" id="scam" ${sCam?'checked':''}>カメラを扱わない業態を除く</label><input class="q" id="sq" type="search" placeholder="チェーン名・店名・市区町村" value="${esc(sq)}" aria-label="店舗を検索">`}
+let sType=store('cr-st')||'buy',sCam=store('cr-sc')!=='0',sPref=null,sq='',sChain='',shown=60;
+const T={buy:'仕入れできる店',camera:'カメラ専門店',indie:'個人・専門店',recycle:'リサイクル店',kaitori:'買取専門'};
+const BIG=new Set(['カメラのキタムラ']);
+const isIndie=s=>s.type==='camera'&&!BIG.has(s.chain);
+function tOk(s,t=sType){return t==='all'||(t==='buy'?s.type!=='kaitori':t==='indie'?isIndie(s):s.type===t)}
+function sv(s){return tOk(s)&&(!sChain||s.chain===sChain)&&(!sCam||s.camera!=='no')&&(!sq||(s.chain+s.name+s.addr).toLowerCase().includes(sq))}
+function sbar(){const cs={};for(const s of S.stores)if(tOk(s)&&(!sCam||s.camera!=='no'))cs[s.chain]=(cs[s.chain]||0)+1;if(sChain&&!cs[sChain])sChain='';
+ $('sbar').innerHTML=[['buy','仕入れできる店'],['camera','カメラ専門店'],['indie','個人・専門店'],['recycle','リサイクル店'],['kaitori','買取専門'],['all','すべて']].map(([k,l])=>`<button class="chip" type="button" data-t="${k}" aria-pressed="${k===sType}">${l}</button>`).join('')+
+ `<select id="sch" aria-label="チェーンで絞り込む"><option value="">チェーン: すべて</option>${Object.entries(cs).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<option value="${esc(c)}"${c===sChain?' selected':''}>${esc(c)}（${n}）</option>`).join('')}</select>`+
+ `<label class="tog" for="scam"><input type="checkbox" id="scam" ${sCam?'checked':''}>カメラを扱わない業態を除く</label><input class="q" id="sq" type="search" placeholder="店名・市区町村" value="${esc(sq)}" aria-label="店舗を検索">`}
 const gmQ=s=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.lat!=null?`${s.lat},${s.lng}`:`${s.chain} ${s.name} ${s.addr}`);
 const gmD=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(s.lat!=null?`${s.lat},${s.lng}`:`${s.name} ${s.addr}`);
 const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const fk=d=>d<1?Math.round(d*1000)+'m':d<10?d.toFixed(1)+'km':Math.round(d)+'km';
-let me=null,route=[];try{route=JSON.parse(store('cr-route')||'[]')}catch(e){}
-const inR=id=>route.includes(id);
+let me=null,plan={from:null,to:null,ids:[]};
+try{const p=JSON.parse(store('cr-plan')||'null');if(p&&Array.isArray(p.ids))plan=p;else plan.ids=JSON.parse(store('cr-route')||'[]')}catch(e){}
+if(plan.from)$('pFrom').value=plan.from.n;if(plan.to)$('pTo').value=plan.to.n;try{}catch(e){}
+const inR=id=>plan.ids.includes(id);
+const byId=id=>S.stores[id];
+function psave(){store('cr-plan',JSON.stringify(plan))}
 function rbtn(s){return `<button type="button" data-r="${s.id}" aria-pressed="${inR(s.id)}">${inR(s.id)?'ルートから外す':'＋ルートに追加'}</button>`}
+function msg(t){$('pMsg').textContent=t}
 function smap(){
  const v=S.stores.filter(sv),by={};for(const s of v)by[s.pref]=(by[s.pref]||0)+1;
  const mx=Math.max(1,...Object.values(by)),lv=n=>!n?0:n<mx*.1?1:n<mx*.25?2:n<mx*.5?3:4;
@@ -335,10 +394,11 @@ function smap(){
  $('legend').innerHTML='少<i style="background:var(--t1)"></i><i style="background:var(--t2)"></i><i style="background:var(--t3)"></i><i style="background:var(--t4)"></i>多　（最多 '+mx+'店）';
  let sel=sPref?v.filter(s=>s.pref===sPref):v;
  if(me&&!sPref){for(const s of sel)s.d=s.lat!=null?km(me,s):1e9;sel=sel.filter(s=>s.d<=30)}
- $('scnt').textContent=sel.length.toLocaleString()+'店';$('sscope').textContent=(sPref||(me?'現在地から30km以内':'全国'))+'・'+(sType==='all'?'すべて':T[sType]);
+ const scope=(sChain?sChain:sType==='all'?'すべて':T[sType]);
+ $('scnt').textContent=sel.length.toLocaleString()+'店';$('sscope').textContent=(sPref||(me?'現在地から30km以内':'全国'))+'・'+scope;
  const ch={};for(const s of sel)ch[s.chain]=(ch[s.chain]||0)+1;const cl=Object.entries(ch).sort((a,b)=>b[1]-a[1]).slice(0,14),cm=cl[0]?.[1]||1;
  $('chains').innerHTML=cl.map(([k,n])=>`<li><div>${esc(k)}<div class="bar2" style="width:${Math.max(2,n/cm*100)}%"></div></div><div class="num" style="text-align:right;font-family:Archivo">${n}</div></li>`).join('');
- $('slistH').textContent=(sPref||(me?'近くの':'全国の'))+'店舗リスト'+(me&&!sPref?'（近い順）':'');
+ $('slistH').textContent=(sPref||(me?'近くの':'全国の'))+scope+'（'+sel.length.toLocaleString()+'店）'+(me&&!sPref?'・近い順':'');
  const ls=me&&!sPref?[...sel].sort((a,b)=>a.d-b.d):[...sel].sort((a,b)=>(a.type===b.type?0:a.type==='camera'?-1:1)||a.pref.localeCompare(b.pref,'ja')||(a.city||'').localeCompare(b.city||'','ja'));
  $('slist').innerHTML=ls.slice(0,shown).map(s=>`<li><div><div class="nm">${esc(s.name)}${s.camera==='yes'?'<span class="cam yes">カメラ</span>':s.camera==='maybe'?'<span class="cam">カメラ不明</span>':''}${me&&s.lat!=null?`<span class="dist">${fk(km(me,s))}</span>`:''}</div>
  <div class="ad">${esc(s.chain)}・${esc(s.addr||s.pref)}${s.tel?'・'+esc(s.tel):''}${s.note?'・'+esc(s.note):''}</div></div>
@@ -347,45 +407,91 @@ function smap(){
  lmarkers(v);
 }
 /* ---------- leaflet ---------- */
-let LM=null,CL=null,meMk=null;const MK=new Map();
-function icon(s){return L.divIcon({className:'',html:`<i class="mk ${inR(s.id)?'on':s.type}"></i>`,iconSize:[16,16],iconAnchor:[8,8]})}
+let LM=null,CL=null,RL=null,EL=null,meMk=null;const MK=new Map();
+function icon(s){const i=plan.ids.indexOf(s.id);return L.divIcon({className:'',html:i<0?`<i class="mk ${s.type}"></i>`:`<div style="position:relative"><i class="mk on"></i><span class="num1">${i+1}</span></div>`,iconSize:[16,16],iconAnchor:[8,8]})}
+const epIcon=(t,c)=>L.divIcon({className:'',html:`<div class="ep ${c}">${t}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
 function pop(s){return `<div class="pp"><b>${esc(s.name)}</b><div class="ad">${esc(s.chain)}・${esc(s.addr)}</div>${s.tel?`<div class="ad"><a href="tel:${esc(s.tel.replace(/[^0-9+]/g,''))}">${esc(s.tel)}</a></div>`:''}${me?`<div class="ad">現在地から${fk(km(me,s))}</div>`:''}
- <div class="bt"><a class="go" href="${esc(gmD(s))}" target="_blank" rel="noopener">経路</a><a href="${esc(gmQ(s))}" target="_blank" rel="noopener">Googleマップ</a>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">店舗</a>`:''}${rbtn(s)}</div></div>`}
+ <div class="bt"><a class="go" href="${esc(gmD(s))}" target="_blank" rel="noopener">ここへ経路</a><a href="${esc(gmQ(s))}" target="_blank" rel="noopener">Googleマップ</a>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">店舗</a>`:''}${rbtn(s)}<button type="button" data-set="to" data-sid="${s.id}">目的地にする</button></div></div>`}
+function mk(s){let m=MK.get(s.id);if(!m){m=L.marker([s.lat,s.lng],{icon:icon(s),title:s.name});m.bindPopup(()=>pop(s),{maxWidth:290});MK.set(s.id,m)}return m}
 function lInit(){if(LM||!window.L||$('v-map').hidden)return;
- LM=L.map('lmap',{minZoom:4,maxZoom:18,zoomControl:true,tap:false}).setView([36.2,137.8],5);
+ LM=L.map('lmap',{minZoom:4,maxZoom:18,tap:false}).setView([36.2,137.8],5);
  L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(LM);
  CL=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:48,showCoverageOnHover:false,disableClusteringAtZoom:15});LM.addLayer(CL);
- if(S)lmarkers(S.stores.filter(sv))}
-function lmarkers(v){if(!LM)return;CL.clearLayers();const ms=[];
- for(const s of v){if(s.lat==null)continue;let m=MK.get(s.id);if(!m){m=L.marker([s.lat,s.lng],{icon:icon(s),title:s.name});m.bindPopup(()=>pop(s),{maxWidth:280});MK.set(s.id,m)}ms.push(m)}
- CL.addLayers(ms)}
+ EL=L.layerGroup().addTo(LM);RL=L.layerGroup().addTo(LM);
+ LM.on('contextmenu',e=>{const ll=`${e.latlng.lat.toFixed(5)},${e.latlng.lng.toFixed(5)}`;L.popup().setLatLng(e.latlng).setContent(`<div class="pp"><b>この場所</b><div class="bt"><button type="button" class="go" data-set="to" data-ll="${ll}">目的地にする</button><button type="button" data-set="from" data-ll="${ll}">出発地にする</button></div></div>`).openOn(LM)});
+ if(S){lmarkers(S.stores.filter(sv));drawRoute()}}
+function lmarkers(v){if(!LM)return;CL.clearLayers();const ms=[];for(const s of v){if(s.lat==null||inR(s.id))continue;ms.push(mk(s))}CL.addLayers(ms)}
+function startPt(){return plan.from||me}
+function drawRoute(prev=[]){if(!LM||!S)return;
+ for(const id of prev)if(!inR(id)){const s=byId(id),m=MK.get(id);if(m&&s){RL.removeLayer(m);m.setIcon(icon(s));if(sv(s))CL.addLayer(m)}}
+ for(const id of plan.ids){const s=byId(id);if(!s||s.lat==null)continue;const m=mk(s);if(CL.hasLayer(m))CL.removeLayer(m);m.setIcon(icon(s));RL.addLayer(m);if(m.isPopupOpen())m.setPopupContent(pop(s))}
+ EL.clearLayers();const A=startPt(),pts=[];if(A)pts.push([A.lat,A.lng]);
+ for(const id of plan.ids){const s=byId(id);if(s&&s.lat!=null)pts.push([s.lat,s.lng])}
+ if(plan.to)pts.push([plan.to.lat,plan.to.lng]);
+ if(pts.length>1)L.polyline(pts,{color:'#1d63c8',weight:3,opacity:.75,dashArray:'6 6'}).addTo(EL);
+ if(plan.from)L.marker([plan.from.lat,plan.from.lng],{icon:epIcon('出','from'),zIndexOffset:900}).bindPopup(esc(plan.from.n)).addTo(EL);
+ if(plan.to)L.marker([plan.to.lat,plan.to.lng],{icon:epIcon('着','to'),zIndexOffset:900}).bindPopup(esc(plan.to.n)).addTo(EL)}
+function fitRoute(){if(!LM)return;const A=startPt(),p=[];if(A)p.push([A.lat,A.lng]);if(plan.to)p.push([plan.to.lat,plan.to.lng]);for(const id of plan.ids){const s=byId(id);if(s&&s.lat!=null)p.push([s.lat,s.lng])}if(p.length>1)LM.fitBounds(L.latLngBounds(p),{padding:[30,30],maxZoom:14});else if(p.length)LM.setView(p[0],12)}
 function fitPref(){if(!LM)return;const p=S.stores.filter(s=>sv(s)&&s.pref===sPref&&s.lat!=null);if(p.length)LM.fitBounds(L.latLngBounds(p.map(s=>[s.lat,s.lng])),{padding:[20,20],maxZoom:13})}
 /* ---------- route ---------- */
-const byId=id=>S.stores[id];
-function rsave(){store('cr-route',JSON.stringify(route));tray()}
-function rtoggle(id){route=inR(id)?route.filter(x=>x!==id):[...route,id];rsave();const s=byId(id),m=MK.get(id);if(m){m.setIcon(icon(s));if(m.isPopupOpen())m.setPopupContent(pop(s))}
- for(const b of document.querySelectorAll(`[data-r="${id}"]`)){b.setAttribute('aria-pressed',inR(id));b.textContent=inR(id)?'ルートから外す':'＋ルートに追加'}}
-function tray(){if(!S)return;route=route.filter(id=>S.stores[id]);const n=route.length;$('tray').hidden=!n;document.body.classList.toggle('hastray',!!n);$('rn').textContent=n;if(!n){$('rlist').hidden=true;return}
- const st=route.slice(0,10).map(byId),pt=s=>s.lat!=null?`${s.lat},${s.lng}`:`${s.name} ${s.addr}`;
- let u='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(pt(st[st.length-1]));
- if(st.length>1)u+='&waypoints='+encodeURIComponent(st.slice(0,-1).map(pt).join('|'));
- $('rGo').href=u;$('rGo').textContent=n>10?'Googleマップで経路（先頭10店）':'Googleマップで経路';
- $('rlist').innerHTML=route.map((id,i)=>{const s=byId(id);return `<li><b>${i+1}</b><span>${esc(s.name)}<br><small>${esc(s.city||s.pref)}</small></span><button type="button" data-up="${i}" ${i?'':'disabled'}>↑</button><button type="button" data-r="${id}">外す</button></li>`}).join('')}
-function ropt(){const pts=route.map(byId);if(pts.length<2)return;let cur=me||pts[0];const rest=me?[...pts]:pts.slice(1),out=me?[]:[pts[0]];
- while(rest.length){let bi=0,bd=1e9;rest.forEach((s,i)=>{const d=s.lat!=null?km(cur,s):5e8;if(d<bd){bd=d;bi=i}});cur=rest[bi].lat!=null?rest[bi]:cur;out.push(rest.splice(bi,1)[0])}
- route=out.map(s=>s.id);rsave()}
+function setIds(ids){const prev=plan.ids;plan.ids=ids;psave();drawRoute(prev);tray();
+ for(const b of document.querySelectorAll('#slist [data-r]')){const id=+b.dataset.r;b.setAttribute('aria-pressed',inR(id));b.textContent=inR(id)?'ルートから外す':'＋ルートに追加'}}
+function rtoggle(id){setIds(inR(id)?plan.ids.filter(x=>x!==id):[...plan.ids,id])}
+function gurl(){const pt=o=>`${o.lat},${o.lng}`,st=plan.ids.map(byId).filter(Boolean);let way=st.map(s=>s.lat!=null?pt(s):`${s.name} ${s.addr}`),dest;
+ if(plan.to)dest=pt(plan.to);else dest=way.pop();way=way.slice(0,9);
+ let u='https://www.google.com/maps/dir/?api=1&travelmode=driving';if(plan.from)u+='&origin='+encodeURIComponent(pt(plan.from));
+ u+='&destination='+encodeURIComponent(dest);if(way.length)u+='&waypoints='+encodeURIComponent(way.join('|'));return u}
+function tray(){if(!S)return;plan.ids=plan.ids.filter(id=>S.stores[id]);const n=plan.ids.length,on=!!(n||plan.to);
+ $('tray').hidden=!on;document.body.classList.toggle('hastray',on);if(!on){$('redit').hidden=true;return}
+ $('rtt').innerHTML=`<b>${n}</b>店`+(plan.to?` → ${esc(plan.to.n)}`:'');
+ $('rGo').href=gurl();const lim=plan.to?9:10;$('rGo').textContent=n>lim?`Googleマップで経路（先頭${lim}店）`:'Googleマップで経路';
+ const A=plan.from?plan.from.n:'現在地';
+ $('rlist').innerHTML=`<li class="ep2"><b>出</b><span>${esc(A)}</span></li>`+plan.ids.map((id,i)=>{const s=byId(id);return `<li><b>${i+1}</b><span>${esc(s.name)}<small>${esc(s.chain)}・${esc(s.city||s.pref)}</small></span><button type="button" data-mv="${i}:-1" aria-label="上へ" ${i?'':'disabled'}>↑</button><button type="button" data-mv="${i}:1" aria-label="下へ" ${i<n-1?'':'disabled'}>↓</button><button type="button" data-r="${id}" aria-label="外す">✕</button></li>`}).join('')+
+ (plan.to?`<li class="ep2"><b>着</b><span>${esc(plan.to.n)}</span></li>`:'')}
+function proj(A,B,P){const k=Math.cos((A.lat+B.lat)/2*Math.PI/180)*111.32,y=110.57,bx=(B.lng-A.lng)*k,by=(B.lat-A.lat)*y,px=(P.lng-A.lng)*k,py=(P.lat-A.lat)*y,L2=bx*bx+by*by||1e-9,t=(px*bx+py*by)/L2,tc=Math.max(0,Math.min(1,t));return{t,d:Math.hypot(px-tc*bx,py-tc*by),len:Math.sqrt(L2)}}
+function ropt(){const st=plan.ids.map(byId).filter(Boolean);if(st.length<2)return;const A=startPt();
+ if(A&&plan.to){setIds(st.map(s=>({s,t:s.lat!=null?proj(A,plan.to,s).t:2})).sort((a,b)=>a.t-b.t).map(x=>x.s.id));return}
+ let cur=A||st[0];const rest=A?[...st]:st.slice(1),out=A?[]:[st[0]];
+ while(rest.length){let bi=0,bd=1e9;rest.forEach((s,i)=>{const d=s.lat!=null?km(cur,s):5e8;if(d<bd){bd=d;bi=i}});if(rest[bi].lat!=null)cur=rest[bi];out.push(rest.splice(bi,1)[0])}
+ setIds(out.map(s=>s.id))}
+const geo=()=>new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};res(me)},()=>res(null),{enableHighAccuracy:true,timeout:10000})});
+async function build(){if(!S)return;if(!plan.to){msg('先に目的地を選んでください（入力して「探す」→候補をタップ）。');$('pTo').focus();return}
+ let A=plan.from;if(!A){msg('現在地を確認しています…');A=await geo();if(!A){msg('現在地を取れませんでした。出発に地名を入れて「探す」で選んでください。');return}}
+ const B=plan.to,w=+$('pW').value,n=+$('pN').value,pr=$('pP').value,c=[];
+ for(const s of S.stores){if(s.lat==null||!sv(s))continue;const p=proj(A,B,s);if(p.d<=w&&p.t>=-0.02&&p.t<=1.02)c.push({s,...p})}
+ if(!c.length){msg(`道の両側${w}km以内に、いまの絞り込み（${sChain||T[sType]||'すべて'}）の店がありません。幅を広げるか絞り込みを変えてください。`);return}
+ const wt=x=>{const s=x.s,b=pr==='cam'?(s.type==='camera'?0:s.camera==='yes'?1:2):pr==='indie'?(isIndie(s)?0:s.type==='camera'?1:2):pr==='rec'?(s.type==='recycle'?0:1):0;return b*1000+x.d};
+ c.sort((a,b)=>wt(a)-wt(b));let pick=[],spread=true;
+ if(pr==='near')pick=c.slice(0,n);else{const bk=Array.from({length:n},()=>[]);for(const x of c)bk[Math.min(n-1,Math.floor(Math.max(0,Math.min(.9999,x.t))*n))].push(x);
+  const top=wt(c[0])>=1000?1e9:1000;for(const b of bk)if(b.length&&wt(b[0])<top)pick.push(b[0]);const gap=.5/n;for(const pass of [gap,gap/4,0]){for(const x of c){if(pick.length>=n)break;if(!pick.includes(x)&&pick.every(p=>Math.abs(p.t-x.t)>=pass))pick.push(x)}if(pass===gap)spread=pick.length>=n}}
+ pick.sort((a,b)=>a.t-b.t);setIds(pick.map(x=>x.s.id));fitRoute();
+ msg(`道の両側${w}km以内の${c.length}店から${pick.length}店を選びました（直線で約${Math.round(c[0].len)}km）。${spread?'':'途中に店が少なく、一部が近い場所に固まりました。幅を広げると分散します。'}下の「編集」で並べ替えや削除、地図のピンから追加ができます。`)}
+const CAND={};
+async function find(which){const inp=$(which==='from'?'pFrom':'pTo'),ul=$(which==='from'?'cFrom':'cTo'),q=inp.value.trim();
+ if(!q){if(which==='from'){plan.from=null;psave();drawRoute();tray();ul.hidden=true;msg('出発は現在地にしました。')}return}
+ ul.hidden=false;ul.innerHTML='<li class="em">探しています…</li>';const out=[],ws=q.toLowerCase().split(/\s+/);
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=jp&accept-language=ja&limit=6&q='+encodeURIComponent(q)).then(r=>r.json());
+  const seen=new Set();for(const x of r){const ps=String(x.display_name).split(', '),nm=(x.name||ps[0]).replace(/;.*/,'');if(seen.has(nm))continue;seen.add(nm);out.push({n:nm,sub:ps.slice(1).filter(p=>!/^\d|日本/.test(p)).reverse().slice(0,3).join(' '),lat:+x.lat,lng:+x.lon})}}catch(e){}
+ let k=0;for(const s of S?S.stores:[]){if(s.lat==null)continue;const h=(s.chain+s.name+s.addr).toLowerCase();if(ws.every(w=>h.includes(w))){out.push({n:s.name,sub:'店舗・'+(s.city||s.pref),lat:s.lat,lng:s.lng});if(++k>=3)break}}
+ if(out.length<4)try{const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q)).then(r=>r.json());for(const x of r.slice(0,5))out.push({n:x.properties.title,sub:'住所',lat:x.geometry.coordinates[1],lng:x.geometry.coordinates[0]})}catch(e){}
+ CAND[which]=out;ul.innerHTML=out.length?out.map((o,i)=>`<li><button type="button" data-pick="${which}:${i}">${esc(o.n)}<small>${esc(o.sub||'')}</small></button></li>`).join(''):'<li class="em">見つかりませんでした。駅名や住所で試してください。</li>'}
+function setEnd(which,o){plan[which]={n:o.n,lat:o.lat,lng:o.lng};$(which==='from'?'pFrom':'pTo').value=o.n;$(which==='from'?'cFrom':'cTo').hidden=true;psave();drawRoute();tray();
+ if(LM){LM.closePopup();LM.setView([o.lat,o.lng],Math.max(LM.getZoom(),11))}msg(which==='to'?`目的地: ${o.n}。「ルートを作る」で途中の店を選びます。`:`出発: ${o.n}`)}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r&&S){e.preventDefault();rtoggle(+r.dataset.r);return}
- const u=e.target.closest('[data-up]');if(u){const i=+u.dataset.up;[route[i-1],route[i]]=[route[i],route[i-1]];rsave()}});
-$('rOpt').addEventListener('click',()=>{if(!me&&navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};ropt()},()=>ropt(),{timeout:8000})}else ropt()});
-$('rShow').addEventListener('click',()=>{$('rlist').hidden=!$('rlist').hidden});
-$('rClr').addEventListener('click',()=>{if(!confirm('ルートの店をすべて外しますか？'))return;const ids=route;route=[];rsave();for(const id of ids){const m=MK.get(id);if(m)m.setIcon(icon(byId(id)))}smap()});
-$('locBtn').addEventListener('click',()=>{if(!navigator.geolocation)return alert('この端末では現在地を使えません');$('locBtn').textContent='📍 取得中…';
- navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};sPref=null;shown=60;$('locBtn').textContent='📍 現在地の近く';
-  if(LM){LM.setView([me.lat,me.lng],12);if(meMk)meMk.remove();meMk=L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1d63c8',fillOpacity:1}).addTo(LM)}smap()},
-  err=>{$('locBtn').textContent='📍 現在地の近く';alert('現在地を取得できませんでした（設定で位置情報を許可してください）')},{enableHighAccuracy:true,timeout:10000})});
+ const mv=e.target.closest('[data-mv]');if(mv){const[i,d]=mv.dataset.mv.split(':').map(Number),a=[...plan.ids];[a[i],a[i+d]]=[a[i+d],a[i]];setIds(a);return}
+ const pk=e.target.closest('[data-pick]');if(pk){const[w,i]=pk.dataset.pick.split(':');setEnd(w,CAND[w][+i]);return}
+ const fd=e.target.closest('[data-find]');if(fd){find(fd.dataset.find);return}
+ const st=e.target.closest('[data-set]');if(st&&S){const w=st.dataset.set;if(st.dataset.sid){const s=byId(+st.dataset.sid);setEnd(w,{n:s.name,lat:s.lat,lng:s.lng})}else{const[a,b]=st.dataset.ll.split(',').map(Number);setEnd(w,{n:'地図で選んだ場所',lat:a,lng:b})}}});
+for(const [id,w] of [['pFrom','from'],['pTo','to']])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find(w)}});
+$('pGo').addEventListener('click',build);
+$('rOpt').addEventListener('click',async()=>{if(!startPt())await geo();ropt()});
+$('rShow').addEventListener('click',()=>{$('redit').hidden=!$('redit').hidden;$('rShow').textContent=$('redit').hidden?'編集':'閉じる'});
+$('rClr').addEventListener('click',()=>{if(!confirm('ルート（出発・目的地・選んだ店）を消しますか？'))return;plan.from=plan.to=null;$('pFrom').value=$('pTo').value='';setIds([]);drawRoute();msg('')});
+$('locBtn').addEventListener('click',()=>{$('locBtn').textContent='📍 取得中…';geo().then(p=>{$('locBtn').textContent='📍 現在地の近く';if(!p)return alert('現在地を取得できませんでした（設定で位置情報を許可してください）');sPref=null;shown=60;
+  if(LM){LM.setView([me.lat,me.lng],12);if(meMk)meMk.remove();meMk=L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1d63c8',fillOpacity:1}).addTo(LM)}smap();drawRoute()})});
 $('allBtn').addEventListener('click',()=>{me=null;sPref=null;shown=60;if(meMk){meMk.remove();meMk=null}if(LM)LM.setView([36.2,137.8],5);smap()});
 $('sbar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;sType=b.dataset.t;store('cr-st',sType);shown=60;sbar();smap()});
-$('sbar').addEventListener('change',e=>{if(e.target.id==='scam'){sCam=e.target.checked;store('cr-sc',sCam?'1':'0');shown=60;smap()}});
+$('sbar').addEventListener('change',e=>{if(e.target.id==='scam'){sCam=e.target.checked;store('cr-sc',sCam?'1':'0');shown=60;sbar();smap()}if(e.target.id==='sch'){sChain=e.target.value;shown=60;smap()}});
 $('sbar').addEventListener('input',e=>{if(e.target.id==='sq'){sq=e.target.value.trim().toLowerCase();shown=60;smap()}});
 $('jmap').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;sPref=sPref===b.dataset.p?null:b.dataset.p;shown=60;smap();if(sPref){fitPref();$('lmap').scrollIntoView({behavior:'smooth',block:'start'})}});
 $('more').addEventListener('click',()=>{shown+=200;smap()});
@@ -399,7 +505,7 @@ function srcs(){const xq=s=>'https://x.com/search?f=live&q='+encodeURIComponent(
 /* ---------- routing & load ---------- */
 const views=['macro','micro','map','src'];
 function show(v){for(const b of document.querySelectorAll('.tab'))b.setAttribute('aria-selected',b.dataset.v===v);
- for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+v;
+ for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+v;document.body.classList.toggle('v-map',v==='map');
  if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);if(v==='map')requestAnimationFrame(()=>{lInit();LM&&LM.invalidateSize()})}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)show(b.dataset.v)});
 const goRoute=()=>show(views.includes(location.hash.slice(1))?location.hash.slice(1):'macro');
