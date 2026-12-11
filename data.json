@@ -1314,6 +1314,14 @@
  ],
  "macro": [
   {
+   "d": "2026-11-18",
+   "cat": "輸出・関税",
+   "t": "EU向け150ユーロ以下の荷物は商品識別子（PID）の申告が必須に",
+   "fact": "EUの新しい通関ルールで、eBayは11月から出品情報のPID（MPN・EAN・UPC等）を通関書類に渡している。SpeedPAK（CPaSS）は11/18以降、150ユーロ以下のEU宛てでM-PID・NS-PIDが未入力だと追跡番号が発行されない。セット販売は商品ごとにPIDを分けられず、通関で止まるおそれがある。",
+   "imp": "Catawiki以外でeBay経由のEU向けに安い中古カメラを送るときは、PIDの入力という手間が1件ごとに増える。型番の無い古い機械物やレンズ+ボディのセット売りはEU向けで止まりやすい（推測）。eBayの出品にMPNなどを入れておくと手入力が減る。",
+   "u": "https://community.ebay.com/forum/announcements-57928/topic/eu-customs-update-new-product-identifier-requirements-488629/"
+  },
+  {
    "d": "2026-12",
    "cat": "市場",
    "t": "CIPA：10月のデジタルカメラ出荷は前年比23%減",
