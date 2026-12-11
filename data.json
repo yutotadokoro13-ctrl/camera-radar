@@ -1,5 +1,24 @@
 {
  "updated": "2026-12-11",
+ "alerts": [
+  {
+   "d": "2026-11-20",
+   "lvl": "要対応",
+   "due": "11/18〜",
+   "t": "EU向け150ユーロ以下はCPaSSでPID入力が必須",
+   "n": "M-PID（eBayの商品番号など）とNS-PIDが空欄だと追跡番号が発行されない。Orange Connexによる補完は終了。eBayの出品にMPN・EAN・UPCを入れておくと自動で入る。セット売りは商品ごとに申告できず通関で止まるおそれ。",
+   "src": "Orange Connex からのメール／eBay告知",
+   "u": "https://community.ebay.com/forum/announcements-57928/topic/eu-customs-update-new-product-identifier-requirements-488629/"
+  },
+  {
+   "d": "2026-11-27",
+   "lvl": "注意",
+   "due": "〜2027/2/28",
+   "t": "SpeedPAK FedEx の混雑時割増金割引が延長",
+   "n": "輸出 Zone H・M で、International Connect Plus は公表料金の50%引き、International Priority は35%引き。割引率は変わらず。返送（輸入）には効かない。",
+   "src": "Orange Connex からのメール"
+  }
+ ],
  "items": [
   {
    "k": "sale",
